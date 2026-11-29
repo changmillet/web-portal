@@ -50,8 +50,16 @@ export async function TiangongFooter({ locale }: { locale: PortalLocale }) {
             {t("externalLcaAction")}
             <ExternalLinkIcon aria-hidden="true" className="size-4" />
           </a>
-          {(["docs", "tidas", "pcr", "lcdn"] as const).map((key) => (
-            <a className="site-footer-link" href={resources[key]} key={key}>
+          {(
+            [
+              ["docs", resources.docs],
+              ["prism", resources.prismHome],
+              ["tidas", resources.tidas],
+              ["pcr", resources.pcr],
+              ["lcdn", resources.lcdn],
+            ] as const
+          ).map(([key, href]) => (
+            <a className="site-footer-link" href={href} key={key}>
               {t(`${key}Resource`)}
             </a>
           ))}

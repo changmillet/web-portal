@@ -1,6 +1,6 @@
 ---
 lastReviewedAt: 2026-11-29
-lastReviewedCommit: cd636f408e6194349b4e62583d70300f39c23573
+lastReviewedCommit: 5fe98c90e50615d4e7360923f74340278334b92d
 title: Portal UI and component standards
 docType: contract
 scope: repo
@@ -62,7 +62,7 @@ Atlas header 使用“Your Map to LCA Data”及四语译文。首页、机构�
 
 品牌紫只用于主要行动、链接、焦点和少量导航信号；Source Sans 3 承担正文与标题，IBM Plex Mono 只用于 UUID、版本、日期、计数和确有必要的技术标识。Card、Table、Alert、Empty、Input Group、Button 与 Separator 使用 shadcn/ui 语义 token，浅色与深色分别校准。目录任务页面不加入渐变英雄区、装饰插画、伪统计、悬浮玻璃卡或与数据任务无关的品牌口号。品牌首页的几何与专属材质按下述已采纳组件要求实现；任何页面都不编造统计或产品能力。开发阶段的 `R1/R2`、`LEXICAL/HYBRID`、`POST`、`LIVE · 5 MIN`、`LOCALSTORAGE`、rank、score、reason code、schema、BFF、façade、telemetry 等标签不得出现在公众 UI。
 
-数据库入口使用现有 `PortalPage` 阅读布局、语义按钮与分隔组件，正文区说明选择和获取数据的条件，旁列仅展示有真实公开来源的目录计数。导航和页脚沿访问者任务连接各站，德法到 PCR 英文及 ILCD 节点的链接明确标注语言。所有新增文字须在四语和移动/桌面环境下作为最终读者文案审阅，不使用开发进度或历史迁移叙事。
+数据库入口使用现有 `PortalPage` 阅读布局、语义按钮与分隔组件，正文区说明选择和获取数据的条件，旁列仅展示有真实公开来源的目录计数。导航和页脚沿访问者任务连接各站，天工全局页脚在初始 SSR HTML 中连接 Docs、Prism、TIDAS、PCR 与 LCDN（中文指向各站规范中文首页，不指向 `/zh/` 别名；德法到 Prism 英文、PCR 英文及 ILCD 节点的链接明确标注语言），Atlas 页脚保持独立隔离。天工品牌文案与元数据统一使用 `TianGong LCA` / `天工 LCA`，不混用无空格拼写（原始数据来源名除外）。所有新增文字须在四语和移动/桌面环境下作为最终读者文案审阅，不使用开发进度或历史迁移叙事。
 
 功能链接继续使用原生 href，保持键盘、无 JavaScript 导航、焦点和 pending feedback。共享 FeedbackLink 与 SVG 地图链接为 Search、Compare、Collections 目标添加 nofollow 提示，不修改可见标签或交互，也不对详情、版本和受控目录链接附加该提示。具体抓取与索引规则由产品方案 §11.2 管理。
 

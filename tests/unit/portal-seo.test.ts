@@ -1,18 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import robots from "@/app/robots";
+import { portalMetadata } from "@/app/root-document";
 import sitemap from "@/app/sitemap";
+import {
+  localizedExampleField,
+  tiangongRepresentativeProcessExamples,
+} from "@/features/catalog/database-guide-examples";
 import { functionalLinkRel } from "@/lib/catalog-crawl-policy";
 import { BROWSER_FALLBACK_LOCALE, resolveEntryLocale } from "@/i18n/preference";
 import { localePath, locales } from "@/i18n/routing";
 import {
   absolutePortalUrl,
+  databaseGuideJsonLd,
   defaultLanguagePath,
   localizedMetadata,
+  portalWebsiteJsonLd,
   publicIndexingEnabled,
   publicSiteUrl,
   siteVerificationMetadata,
+  tiangongOrganizationSameAs,
 } from "@/lib/seo";
+import { siteMessages } from "@/sites/messages";
+import { dictionaries } from "../../.storybook/fixtures";
 
 const siteOrigin = "https://portal.example";
 
@@ -326,4 +336,201 @@ describe("provider verification marker", () => {
     expect(siteVerificationMetadata({ BAIDU_SITE_VERIFICATION: "   " })).toEqual({});
     expect("verification" in siteVerificationMetadata({ BAIDU_SITE_VERIFICATION: "" })).toBe(false);
   });
+});
+
+describe("root document metadata and brand naming alignment", () => {
+  it("publishes Baidu pc,mobile adaptation metadata and aligned TianGong siteName", () => {
+    expect(portalMetadata.other).toMatchObject({ "applicable-device": "pc,mobile" });
+    expect(portalMetadata.openGraph?.siteName).toBe("天工 LCA");
+    expect(portalMetadata.title).toMatchObject({ template: "%s · 天工 LCA" });
+  });
+
+  it("avoids unspaced TianGongLCA or 天工LCA brand strings across all four dictionaries", () => {
+    const unspaced = /TianGongLCA|TiangongLCA|天工LCA/u;
+    for (const locale of locales) {
+      const serialized = JSON.stringify(dictionaries[locale]);
+      expect(serialized, `unspaced brand string in ${locale}`).not.toMatch(unspaced);
+    }
+  });
+});
+
+describe("shared Organization entity and website JSON-LD", () => {
+  beforeEach(() => {
+    vi.stubEnv("SITE_URL", "https://www.tiangong.earth");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("publishes the shared TianGong Organization @id, sameAs links, and WebSite publisher", () => {
+    const ld = portalWebsiteJsonLd("tiangong");
+    expect(ld["@context"]).toBe("https://schema.org");
+    expect(ld["@graph"]).toHaveLength(2);
+    expect(ld["@graph"][0]).toEqual({
+      "@type": "Organization",
+      "@id": "https://www.tiangong.earth/#organization",
+      name: "TianGong Initiative",
+      alternateName: "天工计划",
+      url: "https://www.tiangong.earth",
+      sameAs: [
+        "https://github.com/tiangong-lca",
+        "https://prism.tiangong.earth/",
+        "https://docs.tiangong.earth/",
+        "https://tidas.tiangong.earth/",
+        "https://pcr.tiangong.earth/",
+        "https://lcdn.tiangong.earth/",
+      ],
+    });
+    expect(tiangongOrganizationSameAs).toHaveLength(6);
+    expect(ld["@graph"][1]).toMatchObject({
+      "@type": "WebSite",
+      "@id": "https://www.tiangong.earth/#website",
+      name: "TianGong LCA",
+      alternateName: "天工 LCA",
+      publisher: { "@id": "https://www.tiangong.earth/#organization" },
+    });
+  });
+
+  it("keeps Atlas WebSite JSON-LD isolated without TianGong Organization or sameAs", () => {
+    const ld = portalWebsiteJsonLd("atlas");
+    expect(ld["@graph"]).toHaveLength(1);
+    expect(ld["@graph"][0]).toEqual({
+      "@type": "WebSite",
+      "@id": "https://www.tiangong.earth/#website",
+      name: "Atlas",
+      url: "https://www.tiangong.earth",
+      inLanguage: [...locales],
+    });
+    const serialized = JSON.stringify(ld);
+    expect(serialized).not.toContain("Organization");
+    expect(serialized).not.toContain("#organization");
+    expect(serialized).not.toContain("sameAs");
+    expect(serialized).not.toContain("publisher");
+  });
+});
+
+describe("database guide JSON-LD", () => {
+  beforeEach(() => {
+    vi.stubEnv("SITE_URL", "https://www.tiangong.earth");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(locales)(
+    "emits BreadcrumbList, WebPage, publisher, and valid Dataset mentions for TianGong in %s",
+    (locale) => {
+      const messages = dictionaries[locale];
+      const ld = databaseGuideJsonLd({
+        locale,
+        title: messages.DatabaseGuide.title,
+        description: messages.DatabaseGuide.description,
+        homeLabel: messages.Common.home,
+        exampleLabels: {
+          geography: messages.DatabaseGuide.exampleGeographyLabel,
+          year: messages.DatabaseGuide.exampleYearLabel,
+          unit: messages.DatabaseGuide.exampleUnitLabel,
+          source: messages.DatabaseGuide.exampleSourceLabel,
+          access: messages.DatabaseGuide.exampleAccessLabel,
+          accessValue: messages.DatabaseGuide.exampleAccessValue,
+        },
+        site: "tiangong",
+      });
+
+      const pageUrl = `https://www.tiangong.earth/${locale}/lca-database`;
+      const homeUrl = `https://www.tiangong.earth/${locale}`;
+
+      expect(ld["@context"]).toBe("https://schema.org");
+      expect(ld["@graph"]).toHaveLength(2);
+
+      const [breadcrumb, webpage] = ld["@graph"];
+      expect(breadcrumb).toEqual({
+        "@type": "BreadcrumbList",
+        "@id": `${pageUrl}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: messages.Common.home, item: homeUrl },
+          { "@type": "ListItem", position: 2, name: messages.DatabaseGuide.title, item: pageUrl },
+        ],
+      });
+
+      expect(webpage).toMatchObject({
+        "@type": "WebPage",
+        "@id": `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: messages.DatabaseGuide.title,
+        description: messages.DatabaseGuide.description,
+        inLanguage: locale,
+        isPartOf: { "@id": "https://www.tiangong.earth/#website" },
+        breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
+        publisher: { "@id": "https://www.tiangong.earth/#organization" },
+      });
+
+      const mentions = webpage.mentions ?? [];
+      expect(mentions).toHaveLength(tiangongRepresentativeProcessExamples.length);
+      for (const [index, example] of tiangongRepresentativeProcessExamples.entries()) {
+        const entry = mentions[index]!;
+        expect(entry["@type"]).toBe("Dataset");
+        expect(entry.name).toBe(localizedExampleField(example.title, locale));
+        expect(entry.url).toBe(`https://www.tiangong.earth/${locale}/process/${example.id}`);
+        expect(entry.url).not.toContain("@");
+        expect(entry.identifier).toBe(`${example.id}@${example.version}`);
+        expect(entry.version).toBe(example.version);
+        expect(entry.isAccessibleForFree).toBe(true);
+        expect("license" in entry).toBe(false);
+        expect(entry.description.length).toBeGreaterThanOrEqual(50);
+        expect(entry.description.length).toBeLessThanOrEqual(5000);
+        expect(Array.from(entry.description).length).toBeGreaterThanOrEqual(50);
+        expect(Array.from(entry.description).length).toBeLessThanOrEqual(5000);
+        expect(entry.description).toContain(example.referenceYear);
+        expect(entry.description).toContain(example.functionalUnit);
+        expect(entry.description).toContain(localizedExampleField(example.source, locale));
+        expect(entry.description).toContain(messages.DatabaseGuide.exampleAccessValue);
+      }
+    },
+  );
+
+  it.each(locales)(
+    "emits BreadcrumbList and WebPage only without TianGong entities for Atlas in %s",
+    (locale) => {
+      vi.stubEnv("SITE_URL", "https://atlas.example");
+      const messages = siteMessages(dictionaries[locale], locale, "atlas");
+      const ld = databaseGuideJsonLd({
+        locale,
+        title: messages.DatabaseGuide.title,
+        description: messages.DatabaseGuide.description,
+        homeLabel: messages.Common.home,
+        exampleLabels: {
+          geography: messages.DatabaseGuide.exampleGeographyLabel,
+          year: messages.DatabaseGuide.exampleYearLabel,
+          unit: messages.DatabaseGuide.exampleUnitLabel,
+          source: messages.DatabaseGuide.exampleSourceLabel,
+          access: messages.DatabaseGuide.exampleAccessLabel,
+          accessValue: messages.DatabaseGuide.exampleAccessValue,
+        },
+        site: "atlas",
+      });
+
+      const pageUrl = `https://atlas.example/${locale}/lca-database`;
+      const [breadcrumb, webpage] = ld["@graph"];
+      expect(breadcrumb["@type"]).toBe("BreadcrumbList");
+      expect(webpage).toEqual({
+        "@type": "WebPage",
+        "@id": `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: messages.DatabaseGuide.title,
+        description: messages.DatabaseGuide.description,
+        inLanguage: locale,
+        isPartOf: { "@id": "https://atlas.example/#website" },
+        breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
+      });
+      const serialized = JSON.stringify(ld);
+      expect(serialized).not.toContain("#organization");
+      expect(serialized).not.toContain("publisher");
+      expect(serialized).not.toContain("mentions");
+      expect(serialized).not.toContain("Dataset");
+      expect(serialized).not.toMatch(/tiangong|天工|prism|lcdn/iu);
+    },
+  );
 });

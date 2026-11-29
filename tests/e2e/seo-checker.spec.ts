@@ -64,6 +64,8 @@ test("the pinned shared checker reports no findings for the fixture origin", asy
   };
   expect(parsed.mode, failure).toBe("loopback-preview");
   expect(parsed.complete, failure).toBe(true);
+  expect(parsed.checked_urls, failure).toContain(`${origin}/en/lca-database`);
+  expect(parsed.checked_urls, failure).toContain(`${origin}/zh-CN/lca-database`);
   expect(parsed.checked_urls, failure).toContain(
     `${origin}/en/process/11111111-1111-1111-1111-111111111111`,
   );

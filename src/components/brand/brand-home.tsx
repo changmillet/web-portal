@@ -192,7 +192,7 @@ export async function BrandHome({ locale, summary, hero, counts, coverage }: Bra
               <span />
               <span />
             </div>
-            <p className="brand-kicker">Tiangong LCA</p>
+            <p className="brand-kicker">TianGong LCA</p>
             <h3>{t("platformTitle")}</h3>
             <p>{t("platformDescription")}</p>
             <div>

@@ -23,7 +23,7 @@ checkPaths:
   - contracts/database-engine/portal/**
   - edgeone.json
 lastReviewedAt: 2026-11-29
-lastReviewedCommit: cd636f408e6194349b4e62583d70300f39c23573
+lastReviewedCommit: 5fe98c90e50615d4e7360923f74340278334b92d
 lastReviewedNote: "Portal #210: reviewed four-locale TianGong-only deep links from /lca-database and /methodology to docs.tiangong.earth Database & Methodology pages while preserving Atlas brand isolation, read-only boundaries, accessibility, and Storybook/E2E contracts."
 related:
   - docs/ui-system.md
@@ -354,7 +354,7 @@ DTO 不返回：
 
 数据库指南在初始 HTML 中解释 LCA 数据库、LCI 清单、LCIA 结果和碳足迹因子的区别，提供查找、核验和引用的连续任务入口。共享说明保持品牌中立，Atlas 沿用自己的身份与机构内容。指南不把单一气候指标称为完整 LCA，不承诺全部记录都含影响结果、适用于所有研究或可自由再分发。
 
-主站 `/zh` 与 `/zh/` 是中文首页 `/zh-CN` 的受控永久别名。精确原生 rewrite 把 `/zh/` 交给 `/zh` 边缘函数，避开框架尾斜杠规范化；函数只对这两个路径的 GET/HEAD 返回 301，以固定的相对目标保留完整查询串，响应 `no-store`。该白名单不匹配 `/zh/post/**` 或其他任意旧路径；没有等价目标的地址继续返回真实 404。该处理不读取环境变量或数据，不发起上游请求，不使用 Next Proxy 或中间件。各语言首页发布最小 Organization/WebSite 标识，不把站点发布方推断为具体数据集作者或审查方。
+主站 `/zh` 与 `/zh/` 是中文首页 `/zh-CN` 的受控永久别名。精确原生 rewrite 把 `/zh/` 交给 `/zh` 边缘函数，避开框架尾斜杠规范化；函数只对这两个路径的 GET/HEAD 返回 301，以固定的相对目标保留完整查询串，响应 `no-store`。该白名单不匹配 `/zh/post/**` 或其他任意旧路径；没有等价目标的地址继续返回真实 404。该处理不读取环境变量或数据，不发起上游请求，不使用 Next Proxy 或中间件。天工各语言首页发布共享 `Organization`（`@id: "${origin}/#organization"`，声明 `sameAs` 指向 `github.com/tiangong-lca` 与 `prism` / `docs` / `tidas` / `pcr` / `lcdn` 五个公开姊妹站）及引用同一 `publisher.@id` 的 `WebSite` 标识，不把站点发布方推断为具体数据集作者或审查方；Atlas 仅发布 `WebSite` 标识，不声明天工 `Organization` `@id` 或 `sameAs`。`/:locale/lca-database` 发布 `BreadcrumbList` 与 `WebPage` JSON-LD：天工站引用共享 `publisher.@id` 并仅通过 `mentions` 列出页面可见的 3 条代表性公开过程 `Dataset` 示例（规范无版本 `url`、精确 `identifier`/`version`、`isAccessibleForFree: true` 以及严格来自卡片可见字段且长度满足 50–5000 字符的 `description`）；Atlas 仅发布 `BreadcrumbList` 与 `WebPage`。天工全局页脚在初始 SSR HTML 中提供 Prism（中文指向 `https://prism.tiangong.earth/`，其余语言指向 `https://prism.tiangong.earth/en/`）以及 Docs、TIDAS、PCR、LCDN 五个公开姊妹站链接；Atlas 页脚保持独立隔离。
 
 Portal 不创建 `/api` 页面，不展示 REST/GraphQL/MCP/Skill 示例。
 
@@ -879,7 +879,7 @@ Portal 只使用前两种展示详情与显式选中比较；不以公开排名�
 - 每个 `/:locale` 初始响应的 `<html lang>` 必须等于已验证的路由 locale；不能依赖水合后脚本修正，也不能通过读取请求 header 把 SSG/ISR 全部转为动态渲染；
 - 关闭 JavaScript 后仍能完成 identifier/lexical 搜索提交、翻页、详情阅读和 tab 跳转；Hybrid 明确不属于无 JS 基线；
 - `generateMetadata` 读取同一 server query，生成 title、description、canonical、Open Graph 与 alternates；
-- 本地化页面的 HTML title 使用当前语言的页面标题与部署品牌名称，显式覆盖根 document 的默认模板；首页保留已审阅的品牌与用途完整标题，不重复追加品牌。Open Graph 的页面标题和站点名称继续分别提供。
+- 本地化页面的 HTML title 使用当前语言的页面标题与部署品牌名称（天工统一使用 `TianGong LCA` / `天工 LCA` 与 `· TianGong LCA` / `· 天工 LCA` 命名，同时保留上游数据原始来源名与 Atlas 独立品牌），显式覆盖根 document 的默认模板；首页保留已审阅的品牌与用途完整标题，不重复追加品牌。Open Graph 的页面标题和站点名称继续分别提供；根 document 元数据统一输出 `<meta name="applicable-device" content="pc,mobile">` 供百度 PC/移动适配识别且避免重复。
 - 仅在具备当前页面语言真实原文的公开概览页上按资格输出 Schema.org `Dataset` JSON-LD（未翻译语言不输出）；其中 `url` 指向无版本规范 URL，`version` 与 `identifier`（`uuid@version`）如实标注当前展示的精确版本；Database 目录输出 `DataCatalog`；
 - JSON-LD 只声明真实存在的 license、spatialCoverage、temporalCoverage 和 distribution。当前公开 DTO 的 providerName 来自数据所有权方，dataGenerator 命名引用也不携带 Person/Organization 类型；因此当前不输出 creator，不能把所有权方、录入者或平台运营方推断成作者，也不猜实体类型。将来输出 creator 必须先有明确的创建角色与实体类型契约。
 - 详情页按原始公开字段分别展示非空的数据生成方、数据所有权方与访问/使用限制；声明的许可类型取 administration.licenseType，保持原文，不把 source.licenseId 的字段名视为正式许可证事实。数据名称沿用既有来源语言回退标记。JSON-LD license 与“查看许可”链接只取明确提供的 source.licenseUrl；免费类别、公开能力或仓库软件许可证都不能替代它。未知信息继续缺省，Google 可选字段提示不作为补造数据的理由。

@@ -137,12 +137,13 @@ export default async function SearchPage({
     rawSearchParams.kind === "process" ||
     rawSearchParams.kind === "flow" ||
     hasCatalogQuery(parsedSearch);
-  const [t, hybrid, detail, common, reference] = await Promise.all([
+  const [t, hybrid, detail, common, reference, browse] = await Promise.all([
     getTranslations({ locale, namespace: "Search" }),
     getTranslations({ locale, namespace: "Hybrid" }),
     getTranslations({ locale, namespace: "Detail" }),
     getTranslations({ locale, namespace: "Common" }),
     getTranslations({ locale, namespace: "CatalogReference" }),
+    getTranslations({ locale, namespace: "Browse" }),
   ]);
   const navigationT = await getTranslations({ locale, namespace: "Navigation" });
   const hierarchyDimension = dimension === "region" ? "geography" : "classification";
@@ -416,6 +417,17 @@ export default async function SearchPage({
           title={reference("catalog")}
           description={t("workspaceDescription")}
           actions={<SavedDatasetsLink />}
+          guide={
+            browseKind || initialEntry ? (
+              <Link
+                className="text-foreground inline-flex items-center gap-1.5 underline underline-offset-4"
+                href={localePath(locale, "lca-database")}
+              >
+                {browse("databaseGuideLink")}
+                <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
+              </Link>
+            ) : undefined
+          }
         />
 
         <ClassificationNavigationProvider

@@ -16,8 +16,8 @@ checkPaths:
   - AGENTS.md
   - docs/design-plan.md
   - package.json
-lastReviewedAt: 2026-11-24
-lastReviewedCommit: 2ac6e08be0c8ead5271b7fa40a1b5dc06c3c285f
+lastReviewedAt: 2026-11-29
+lastReviewedCommit: 4d8155d642ce92406ea74431e80802ce3f31c00f
 lastReviewedNote: "Portal #166: reviewed current Main setup/toolchain and unchanged validation commands against the composed React/MSW/Actions graph; full runtime qualification remains separate."
 related:
   - docs/development.md

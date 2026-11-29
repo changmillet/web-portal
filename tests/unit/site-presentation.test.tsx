@@ -41,6 +41,7 @@ describe("deployment-owned site presentation", () => {
       expect(Object.keys(atlas.BrandHome)).toEqual(Object.keys(base.BrandHome));
       expect(atlas.Team.metadataTitle).not.toBe(base.Team.metadataTitle);
       expect(atlas.Methodology.description).toMatch(/UNEP|PNUE/);
+      expect(atlas.Browse.databaseGuideLink).not.toMatch(/tiangong|天工/i);
       expect(atlas.DatabaseGuide.description).not.toMatch(/tiangong|天工/i);
       expect(atlas.Detail).toBe(base.Detail);
       expect(atlas.Compare).toBe(base.Compare);

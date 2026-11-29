@@ -66,12 +66,13 @@ export async function BrandHome({ locale, summary, hero, counts, coverage }: Bra
       >
         <div className="brand-container">
           {await CatalogSearchEntry({ locale, number: "02", counts, coverage })}
-          <p className="mb-6">
+          <p className="mt-6 mb-6">
             <Link
-              className="text-foreground underline underline-offset-4"
+              className="text-foreground inline-flex items-center gap-1.5 font-medium underline underline-offset-4"
               href={localePath(locale, "lca-database")}
             >
               {t("databaseAction")}
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
             </Link>
           </p>
 

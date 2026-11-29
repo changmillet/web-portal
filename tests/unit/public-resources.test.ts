@@ -8,6 +8,9 @@ describe("public resource language boundaries", () => {
       docs: "https://docs.tiangong.earth/",
       tidas: "https://tidas.tiangong.earth/",
       pcr: "https://pcr.tiangong.earth/",
+      prismHome: "https://prism.tiangong.earth/",
+      prismDatabaseComparison:
+        "https://prism.tiangong.earth/zh/docs/book/lca-database-landscape-and-history/",
       dataGuide: "https://docs.tiangong.earth/zh/docs/user-guide/data-use/",
       databaseDocs: "https://docs.tiangong.earth/zh/docs/database/",
       databaseOverview: "https://docs.tiangong.earth/zh/docs/database/overview/",
@@ -53,6 +56,10 @@ describe("public resource language boundaries", () => {
         `https://docs.tiangong.earth/${locale}/docs/database/glossary/`,
       );
       expect(links.pcr).toBe("https://pcr.tiangong.earth/en/");
+      expect(links.prismHome).toBe("https://prism.tiangong.earth/en/");
+      expect(links.prismDatabaseComparison).toBe(
+        "https://prism.tiangong.earth/en/docs/book/lca-database-landscape-and-history/",
+      );
     }
   });
   it("preserves the independent public distribution node for every locale", () => {

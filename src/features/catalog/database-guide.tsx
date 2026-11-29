@@ -4,8 +4,15 @@ import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react";
 
 import { FeedbackLink as Link } from "@/components/shell/feedback-link";
 import { PortalPage } from "@/components/shell/portal-page";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import {
+  localizedExampleField,
+  tiangongRepresentativeProcessExamples,
+} from "@/features/catalog/database-guide-examples";
+import { formatGeographyCode } from "@/i18n/geography";
 import { localePath, type PortalLocale } from "@/i18n/routing";
 import { publicResources } from "@/lib/public-resources";
 import type { PublicCatalogSummary } from "@/server/contracts/portal";
@@ -32,6 +39,11 @@ export function DatabaseGuide({
   const atlas = atlasInformation[locale];
   const resources = publicResources(locale);
   const number = new Intl.NumberFormat(locale);
+  const latestUpdate = summary?.latestModifiedAt
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
+        new Date(summary.latestModifiedAt),
+      )
+    : null;
   return (
     <PortalPage title={labels.title} description={labels.description}>
       <div className="flex flex-col gap-10" data-database-guide>
@@ -62,6 +74,11 @@ export function DatabaseGuide({
               >
                 {labels.regionAction}
               </Link>
+              {site === "tiangong" && (
+                <a className="text-foreground underline underline-offset-4" href="#examples-title">
+                  {labels.examplesJumpAction}
+                </a>
+              )}
             </div>
           </div>
           <aside
@@ -83,6 +100,11 @@ export function DatabaseGuide({
                     </div>
                   ))}
                 </dl>
+                {latestUpdate && (
+                  <p className="text-muted-foreground text-sm leading-6">
+                    {labels.countsUpdated.replace("{date}", latestUpdate)}
+                  </p>
+                )}
                 <p className="text-muted-foreground text-sm leading-6">{labels.countsNote}</p>
               </>
             ) : (
@@ -90,6 +112,106 @@ export function DatabaseGuide({
             )}
           </aside>
         </section>
+        {site === "tiangong" && (
+          <>
+            <Separator />
+            <section className="flex flex-col gap-6" aria-labelledby="examples-title">
+              <div className="flex max-w-prose flex-col gap-3">
+                <h2 id="examples-title" className="font-heading text-2xl font-semibold">
+                  {labels.examplesTitle}
+                </h2>
+                <p className="text-muted-foreground leading-7">{labels.examplesIntro}</p>
+              </div>
+              <div className="grid gap-6 lg:grid-cols-3">
+                {tiangongRepresentativeProcessExamples.map((example) => {
+                  const title = localizedExampleField(example.title, locale);
+                  const source = localizedExampleField(example.source, locale);
+                  const geography =
+                    formatGeographyCode(example.geographyCode, locale) ?? example.geographyCode;
+                  const href = localePath(locale, `process/${example.id}@${example.version}`);
+                  return (
+                    <article key={`${example.id}@${example.version}`} className="min-w-0">
+                      <Card className="flex h-full min-w-0 flex-col">
+                        <CardHeader className="gap-2.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary">{labels[example.sectorKey]}</Badge>
+                            <Badge variant="outline" className="font-mono tabular-nums">
+                              <span className="sr-only">{common.exactVersion}: </span>v
+                              {example.version}
+                            </Badge>
+                          </div>
+                          <CardTitle className="min-w-0 text-base leading-snug font-semibold break-words">
+                            <h3 className="font-heading text-base leading-snug font-semibold">
+                              <Link
+                                className="text-foreground underline-offset-4 hover:underline"
+                                href={href}
+                              >
+                                {title}
+                              </Link>
+                            </h3>
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex flex-1 flex-col gap-3">
+                          <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-sm">
+                            <div className="col-span-2 flex flex-col gap-0.5">
+                              <dt className="text-muted-foreground text-xs font-medium">
+                                {labels.exampleGeographyLabel}
+                              </dt>
+                              <dd className="leading-6 break-words">{geography}</dd>
+                            </div>
+                            <div className="flex flex-col gap-0.5">
+                              <dt className="text-muted-foreground text-xs font-medium">
+                                {labels.exampleYearLabel}
+                              </dt>
+                              <dd className="font-mono leading-6 tabular-nums">
+                                {example.referenceYear}
+                              </dd>
+                            </div>
+                            <div className="flex flex-col gap-0.5">
+                              <dt className="text-muted-foreground text-xs font-medium">
+                                {labels.exampleUnitLabel}
+                              </dt>
+                              <dd className="font-mono leading-6 tabular-nums">
+                                {example.functionalUnit}
+                              </dd>
+                            </div>
+                            <div className="col-span-2 flex flex-col gap-0.5">
+                              <dt className="text-muted-foreground text-xs font-medium">
+                                {labels.exampleSourceLabel}
+                              </dt>
+                              <dd className="leading-6 break-words">{source}</dd>
+                            </div>
+                            <div className="col-span-2 flex flex-col gap-0.5">
+                              <dt className="text-muted-foreground text-xs font-medium">
+                                {labels.exampleAccessLabel}
+                              </dt>
+                              <dd className="text-muted-foreground leading-6 break-words">
+                                {labels.exampleAccessValue}
+                              </dd>
+                            </div>
+                          </dl>
+                        </CardContent>
+                        <CardFooter className="mt-auto justify-between gap-2 text-sm">
+                          <Link
+                            aria-label={`${labels.exampleViewAction}: ${title}`}
+                            className="text-foreground inline-flex items-center gap-1.5 font-medium underline underline-offset-4"
+                            href={href}
+                          >
+                            {labels.exampleViewAction}
+                            <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
+                          </Link>
+                        </CardFooter>
+                      </Card>
+                    </article>
+                  );
+                })}
+              </div>
+              <p className="text-muted-foreground max-w-prose text-sm leading-6">
+                {labels.examplesFootnote}
+              </p>
+            </section>
+          </>
+        )}
         <Separator />
         <section className="flex max-w-prose flex-col gap-3" aria-labelledby="definition-title">
           <h2 id="definition-title" className="font-heading text-2xl font-semibold">
@@ -143,12 +265,20 @@ export function DatabaseGuide({
               {site === "atlas" ? atlas.officialAction : labels.guideAction}
             </a>
             {site === "tiangong" && (
-              <a
-                className="text-foreground underline underline-offset-4"
-                href={resources.databaseDocs}
-              >
-                {labels.databaseDocsAction}
-              </a>
+              <>
+                <a
+                  className="text-foreground underline underline-offset-4"
+                  href={resources.databaseDocs}
+                >
+                  {labels.databaseDocsAction}
+                </a>
+                <a
+                  className="text-foreground underline underline-offset-4"
+                  href={resources.prismDatabaseComparison}
+                >
+                  {labels.prismComparisonAction}
+                </a>
+              </>
             )}
             <Link
               className="text-foreground underline underline-offset-4"
@@ -213,12 +343,19 @@ export function DatabaseGuide({
             <h2 id="resources-title" className="font-heading text-2xl font-semibold">
               {labels.resourcesTitle}
             </h2>
-            <div className="grid gap-7 md:grid-cols-3">
-              {(["docs", "tidas", "pcr"] as const).map((key) => (
+            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+              {(
+                [
+                  ["docs", resources.docs],
+                  ["tidas", resources.tidas],
+                  ["pcr", resources.pcr],
+                  ["prism", resources.prismHome],
+                ] as const
+              ).map(([key, href]) => (
                 <div key={key} className="flex flex-col gap-2">
                   <a
                     className="text-foreground font-semibold underline underline-offset-4"
-                    href={resources[key]}
+                    href={href}
                   >
                     {common[`${key}Resource`]}
                   </a>

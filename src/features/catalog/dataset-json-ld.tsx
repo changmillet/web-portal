@@ -1,7 +1,7 @@
 import type { PublicDatasetEnvelope } from "@/server/contracts/portal";
 import type { PortalLocale } from "@/i18n/routing";
 
-import { localizedText } from "./map-public-data";
+import { hasNativeDatasetLocale, localizedText } from "./map-public-data";
 
 /** Google's documented Dataset description bounds; outside them the rich result is ineligible. */
 export const minimumDatasetDescriptionLength = 50;
@@ -10,7 +10,10 @@ export const maximumDatasetDescriptionLength = 5000;
 /** Deterministic eligibility outcome. Reasons are reportable and carry no telemetry. */
 export type DatasetJsonLdEligibility =
   | { eligible: true; reason: "eligible"; description: string }
-  | { eligible: false; reason: "missing-description" | "short-description" | "missing-name" };
+  | {
+      eligible: false;
+      reason: "untranslated-locale" | "missing-description" | "short-description" | "missing-name";
+    };
 
 /** Length in Unicode characters, so astral characters count once and are never split. */
 function characterCount(value: string): number {
@@ -44,6 +47,8 @@ export function datasetJsonLdEligibility(
   dataset: PublicDatasetEnvelope,
   locale: PortalLocale,
 ): DatasetJsonLdEligibility {
+  if (!hasNativeDatasetLocale(dataset, locale))
+    return { eligible: false, reason: "untranslated-locale" };
   if (!localizedText(dataset.metadata.names, locale))
     return { eligible: false, reason: "missing-name" };
   const visible = localizedText(dataset.metadata.generalComment, locale);

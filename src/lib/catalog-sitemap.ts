@@ -1,5 +1,6 @@
 import "server-only";
 
+import { BROWSER_FALLBACK_LOCALE } from "@/i18n/preference";
 import { localePath, locales, type PortalLocale } from "@/i18n/routing";
 import {
   catalogSitemapShardCount,
@@ -23,7 +24,35 @@ export {
 
 type PublicSitemapManifest = Awaited<ReturnType<typeof getPublicSitemapManifest>>;
 type PublicSitemapShard = Awaited<ReturnType<typeof getPublicSitemapShard>>;
-type PublicSitemapItem = PublicSitemapShard["items"][number];
+export type PublicSitemapItem = Omit<PublicSitemapShard["items"][number], "availableLocales"> & {
+  readonly availableLocales?: readonly PortalLocale[];
+};
+
+/**
+ * Default locales emitted when an upstream sitemap shard omits `availableLocales` (prior to
+ * database#1034). Immediately drops untranslated `de`/`fr` while keeping `zh-CN` and `en`.
+ */
+export const defaultCatalogSitemapLocales = [
+  "zh-CN",
+  "en",
+] as const satisfies readonly PortalLocale[];
+
+export function resolveCatalogSitemapItemLocales(
+  item: Pick<PublicSitemapItem, "availableLocales">,
+): PortalLocale[] {
+  if (item.availableLocales === undefined) {
+    return [...defaultCatalogSitemapLocales];
+  }
+  const available = new Set(item.availableLocales);
+  return locales.filter((locale) => available.has(locale));
+}
+
+export function resolveCatalogSitemapXDefaultLocale(
+  itemLocales: readonly PortalLocale[],
+): PortalLocale | undefined {
+  if (itemLocales.length === 0) return undefined;
+  return itemLocales.includes(BROWSER_FALLBACK_LOCALE) ? BROWSER_FALLBACK_LOCALE : itemLocales[0];
+}
 
 export const maximumCatalogSitemapItems = 4096;
 export const maximumCatalogSitemapItemsPerPart =
@@ -157,54 +186,64 @@ export function renderCatalogSitemapShard(
   origin: string,
   items: readonly PublicSitemapItem[],
 ): string {
-  if (
-    items.length > maximumCatalogSitemapItemsPerPart ||
-    items.length * locales.length > maximumCatalogSitemapUrls
-  ) {
+  if (items.length > maximumCatalogSitemapItemsPerPart) {
     throw new CatalogSitemapError();
   }
 
   const seenIdentities = new Set<string>();
-  const entries = items.map((item) => {
-    if (item.key.kind !== kind) {
-      throw new CatalogSitemapError();
-    }
+  let totalUrls = 0;
+  const entries = items
+    .map((item) => {
+      if (item.key.kind !== kind) {
+        throw new CatalogSitemapError();
+      }
 
-    const identity = `${item.key.kind}:${item.key.id}`;
-    if (seenIdentities.has(identity)) {
-      throw new CatalogSitemapError();
-    }
-    seenIdentities.add(identity);
+      const identity = `${item.key.kind}:${item.key.id}`;
+      if (seenIdentities.has(identity)) {
+        throw new CatalogSitemapError();
+      }
+      seenIdentities.add(identity);
 
-    const localizedUrls = Object.fromEntries(
-      locales.map((locale) => [locale, escapeXml(localizedDatasetUrl(origin, locale, item))]),
-    ) as Record<PortalLocale, string>;
-    const lastModified = escapeXml(item.modifiedAt);
-    const alternateLinks = locales
-      .map(
-        (locale) =>
-          `    <xhtml:link rel="alternate" hreflang="${locale}" href="${localizedUrls[locale]}" />`,
-      )
-      .join("\n");
-    return locales
-      .map((locale) => localizedUrls[locale])
-      .map((location) =>
-        [
-          "  <url>",
-          `    <loc>${location}</loc>`,
-          alternateLinks,
-          `    <lastmod>${lastModified}</lastmod>`,
-          "  </url>",
-        ].join("\n"),
-      )
-      .join("\n");
-  });
+      const itemLocales = resolveCatalogSitemapItemLocales(item);
+      if (itemLocales.length === 0) return "";
+      totalUrls += itemLocales.length;
+      if (totalUrls > maximumCatalogSitemapUrls) {
+        throw new CatalogSitemapError();
+      }
 
+      const localizedUrls = Object.fromEntries(
+        itemLocales.map((locale) => [locale, escapeXml(localizedDatasetUrl(origin, locale, item))]),
+      ) as Partial<Record<PortalLocale, string>>;
+      const xDefaultLocale = resolveCatalogSitemapXDefaultLocale(itemLocales)!;
+      const lastModified = escapeXml(item.modifiedAt);
+      const alternateLinks = [
+        ...itemLocales.map(
+          (locale) =>
+            `    <xhtml:link rel="alternate" hreflang="${locale}" href="${localizedUrls[locale]!}" />`,
+        ),
+        `    <xhtml:link rel="alternate" hreflang="x-default" href="${localizedUrls[xDefaultLocale]!}" />`,
+      ].join("\n");
+      return itemLocales
+        .map((locale) => localizedUrls[locale]!)
+        .map((location) =>
+          [
+            "  <url>",
+            `    <loc>${location}</loc>`,
+            alternateLinks,
+            `    <lastmod>${lastModified}</lastmod>`,
+            "  </url>",
+          ].join("\n"),
+        )
+        .join("\n");
+    })
+    .filter(Boolean);
+
+  const body = entries.join("\n");
   return assertCatalogSitemapXmlWithinLimit(
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
       `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ` +
       `xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
-      `${entries.join("\n")}\n` +
+      `${body ? `${body}\n` : ""}` +
       `</urlset>\n`,
   );
 }

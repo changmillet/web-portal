@@ -103,7 +103,7 @@ describe("collection persistence", () => {
     mount();
     expect(await screen.findByRole("link", { name: "Public electricity" })).toHaveAttribute(
       "href",
-      `/en/process/${encodeURIComponent(ref)}`,
+      `/en/process/${ref}`,
     );
     expect(screen.getByLabelText("Note")).toHaveValue("Private rationale");
     const stored = JSON.parse(localStorage.getItem(collectionsStorageKeyV2)!);

@@ -1,6 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { detailSubpageDescription } from "@/features/catalog/detail-metadata";
+import {
+  clampMetadataText,
+  datasetOverviewDescription,
+  datasetOverviewLocaleSeo,
+  datasetOverviewTitle,
+  detailSubpageDescription,
+  maximumMetaDescriptionLength,
+} from "@/features/catalog/detail-metadata";
+import {
+  availableDatasetLocales,
+  hasNativeLocaleText,
+  matchNativePortalLocale,
+} from "@/features/catalog/map-public-data";
 import en from "@/i18n/messages/en.json";
 import de from "@/i18n/messages/de.json";
 import fr from "@/i18n/messages/fr.json";
@@ -29,6 +41,8 @@ vi.mock("next-intl/server", () => ({
       dictionaries[locale].Detail[key],
 }));
 
+import { generateMetadata as processOverview } from "@/app/[locale]/process/[ref]/page";
+import { generateMetadata as flowOverview } from "@/app/[locale]/flow/[ref]/page";
 import { generateMetadata as method } from "@/app/[locale]/process/[ref]/method/page";
 import { generateMetadata as exchanges } from "@/app/[locale]/process/[ref]/exchanges/page";
 import { generateMetadata as lcia } from "@/app/[locale]/process/[ref]/lcia/page";
@@ -133,7 +147,7 @@ describe("detail route metadata integration", () => {
   ] as const;
 
   for (const [kind, tab, generate] of pages) {
-    it(`describes ${kind}/${tab} while preserving its canonical, alternates and robots`, async () => {
+    it(`describes ${kind}/${tab} as noindex,follow while preserving canonical and alternates`, async () => {
       for (const locale of locales) {
         const record = dataset(kind);
         const ref = `${record.key.id}@${record.key.version}`;
@@ -152,9 +166,9 @@ describe("detail route metadata integration", () => {
           en: `/en/${kind}/${ref}/${tab}`,
           de: `/de/${kind}/${ref}/${tab}`,
           fr: `/fr/${kind}/${ref}/${tab}`,
-          "x-default": `/zh-CN/${kind}/${ref}/${tab}`,
+          "x-default": `/en/${kind}/${ref}/${tab}`,
         });
-        expect(page.robots).toEqual({ index: true, follow: true });
+        expect(page.robots).toEqual({ index: false, follow: true });
       }
     });
   }
@@ -175,11 +189,11 @@ describe("detail route metadata integration", () => {
     expect(inputs.description).not.toContain(en.Detail.exchangesDescription);
     expect(impacts.description).toContain(en.Detail.lciaUnavailable);
     expect(impacts.description).not.toContain(en.Detail.lciaDescription);
-    expect(inputs.robots).toEqual({ index: true, follow: true });
-    expect(impacts.robots).toEqual({ index: true, follow: true });
+    expect(inputs.robots).toEqual({ index: false, follow: true });
+    expect(impacts.robots).toEqual({ index: false, follow: true });
   });
 
-  it("preserves cursor and global indexing exclusions", async () => {
+  it("keeps sub-pages noindex,follow across cursor and global indexing switches", async () => {
     const record = dataset();
     const params = Promise.resolve({ locale: "en", ref: `${record.key.id}@${record.key.version}` });
     for (const generate of [exchanges, lcia, processVersions]) {
@@ -191,5 +205,313 @@ describe("detail route metadata integration", () => {
       index: false,
       follow: true,
     });
+  });
+});
+
+describe("strict native dataset locale detection (D2 + C1)", () => {
+  it("maps BCP-47 tags strictly without cross-locale fallback and ignores blanks or und", () => {
+    expect(matchNativePortalLocale("zh")).toBe("zh-CN");
+    expect(matchNativePortalLocale("zh-CN")).toBe("zh-CN");
+    expect(matchNativePortalLocale("zh-Hans")).toBe("zh-CN");
+    expect(matchNativePortalLocale("en")).toBe("en");
+    expect(matchNativePortalLocale("en-GB")).toBe("en");
+    expect(matchNativePortalLocale("de-AT")).toBe("de");
+    expect(matchNativePortalLocale("fr-CA")).toBe("fr");
+    expect(matchNativePortalLocale("und")).toBeUndefined();
+    expect(matchNativePortalLocale("ja")).toBeUndefined();
+
+    expect(hasNativeLocaleText([{ language: "en", value: "   " }], "en")).toBe(false);
+    expect(hasNativeLocaleText([{ language: "en", value: "Electricity" }], "de")).toBe(false);
+    expect(hasNativeLocaleText([{ language: "de-DE", value: "Strom" }], "de")).toBe(true);
+  });
+
+  it("derives availableDatasetLocales from authored names and generalComment in canonical order", () => {
+    const bilingual = dataset();
+    bilingual.metadata.names = [
+      { language: "en", value: "Electricity" },
+      { language: "zh", value: "电力" },
+    ];
+    bilingual.metadata.generalComment = [{ language: "de-DE", value: "   " }];
+    expect(availableDatasetLocales(bilingual)).toEqual(["zh-CN", "en"]);
+
+    const commentOnlyLocale = dataset("flow");
+    commentOnlyLocale.metadata.names = [{ language: "en", value: "Carbon dioxide" }];
+    commentOnlyLocale.metadata.generalComment = [
+      { language: "fr-FR", value: "Dioxyde de carbone" },
+    ];
+    expect(availableDatasetLocales(commentOnlyLocale)).toEqual(["en", "fr"]);
+
+    const undeterminedOnly = dataset();
+    undeterminedOnly.metadata.names = [{ language: "und", value: "Sample" }];
+    undeterminedOnly.metadata.generalComment = [];
+    expect(availableDatasetLocales(undeterminedOnly)).toEqual([]);
+  });
+});
+
+describe("overview detail language truthfulness (D2 + C1)", () => {
+  beforeEach(() => {
+    vi.stubEnv("PORTAL_PUBLIC_INDEXING", "enabled");
+    vi.stubEnv("SITE_URL", "https://portal.example");
+  });
+
+  it("consolidates untranslated de/fr to /en without noindex on bilingual zh-CN+en datasets (D2)", async () => {
+    const record = dataset("process");
+    record.metadata.names = [
+      { language: "zh-CN", value: "中压电力" },
+      { language: "en", value: "Electricity, medium voltage" },
+    ];
+    record.metadata.generalComment = [
+      { language: "zh-CN", value: "中国中压电网供电生命周期过程数据集说明。" },
+      { language: "en", value: "Medium-voltage electricity supply from the public grid mix." },
+    ];
+    resolveDataset.mockResolvedValue(record);
+    const ref = `${record.key.id}@${record.key.version}`;
+
+    const zhPage = await processOverview({
+      params: Promise.resolve({ locale: "zh-CN", ref }),
+      searchParams: Promise.resolve({}),
+    });
+    const enPage = await processOverview({
+      params: Promise.resolve({ locale: "en", ref }),
+      searchParams: Promise.resolve({}),
+    });
+    const dePage = await processOverview({
+      params: Promise.resolve({ locale: "de", ref }),
+      searchParams: Promise.resolve({}),
+    });
+    const frPage = await processOverview({
+      params: Promise.resolve({ locale: "fr", ref }),
+      searchParams: Promise.resolve({}),
+    });
+
+    const expectedCluster = {
+      "zh-CN": `/zh-CN/process/${ref}`,
+      en: `/en/process/${ref}`,
+      "x-default": `/en/process/${ref}`,
+    };
+    expect(zhPage.robots).toEqual({ index: true, follow: true });
+    expect(zhPage.alternates?.canonical).toBe(`/zh-CN/process/${ref}`);
+    expect(zhPage.alternates?.languages).toEqual(expectedCluster);
+
+    expect(enPage.robots).toEqual({ index: true, follow: true });
+    expect(enPage.alternates?.canonical).toBe(`/en/process/${ref}`);
+    expect(enPage.alternates?.languages).toEqual(expectedCluster);
+
+    // D2: keep indexable (no noindex conflict with cross-locale canonical), point canonical to /en,
+    // and omit hreflang so untranslated locales never leak into the reciprocal cluster.
+    for (const untranslated of [dePage, frPage]) {
+      expect(untranslated.robots).toEqual({ index: true, follow: true });
+      expect(untranslated.alternates?.canonical).toBe(`/en/process/${ref}`);
+      expect(untranslated.alternates?.languages).toBeUndefined();
+    }
+    expect(datasetOverviewLocaleSeo(record, "zh-CN").emitJsonLd).toBe(true);
+    expect(datasetOverviewLocaleSeo(record, "en").emitJsonLd).toBe(true);
+    expect(datasetOverviewLocaleSeo(record, "de").emitJsonLd).toBe(false);
+    expect(datasetOverviewLocaleSeo(record, "fr").emitJsonLd).toBe(false);
+  });
+
+  it("applies C1 interim on zh-CN-only datasets: never canonicalizes en/de/fr to zh-CN", async () => {
+    const record = dataset("flow");
+    record.metadata.names = [{ language: "zh-CN", value: "二氧化碳" }];
+    record.metadata.generalComment = [];
+    resolveDataset.mockResolvedValue(record);
+    const ref = `${record.key.id}@${record.key.version}`;
+
+    const zhPage = await flowOverview({
+      params: Promise.resolve({ locale: "zh-CN", ref }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(zhPage.robots).toEqual({ index: true, follow: true });
+    expect(zhPage.alternates?.canonical).toBe(`/zh-CN/flow/${ref}`);
+    expect(zhPage.alternates?.languages).toEqual({
+      "zh-CN": `/zh-CN/flow/${ref}`,
+      "x-default": `/zh-CN/flow/${ref}`,
+    });
+    expect(datasetOverviewLocaleSeo(record, "zh-CN").emitJsonLd).toBe(true);
+
+    for (const locale of ["en", "de", "fr"] as const) {
+      const page = await flowOverview({
+        params: Promise.resolve({ locale, ref }),
+        searchParams: Promise.resolve({}),
+      });
+      expect(page.robots).toEqual({ index: false, follow: true });
+      expect(page.alternates?.canonical).toBe(`/${locale}/flow/${ref}`);
+      expect(page.alternates?.languages).toBeUndefined();
+      expect(datasetOverviewLocaleSeo(record, locale).emitJsonLd).toBe(false);
+    }
+  });
+
+  it("canonicalizes zh-CN/de/fr to /en on en-only datasets and restores all 4 locales when translated", async () => {
+    const enOnly = dataset("process");
+    resolveDataset.mockResolvedValue(enOnly);
+    const ref = `${enOnly.key.id}@${enOnly.key.version}`;
+
+    const enPage = await processOverview({
+      params: Promise.resolve({ locale: "en", ref }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(enPage.alternates?.canonical).toBe(`/en/process/${ref}`);
+    expect(enPage.alternates?.languages).toEqual({
+      en: `/en/process/${ref}`,
+      "x-default": `/en/process/${ref}`,
+    });
+
+    for (const locale of ["zh-CN", "de", "fr"] as const) {
+      const page = await processOverview({
+        params: Promise.resolve({ locale, ref }),
+        searchParams: Promise.resolve({}),
+      });
+      expect(page.robots).toEqual({ index: true, follow: true });
+      expect(page.alternates?.canonical).toBe(`/en/process/${ref}`);
+      expect(page.alternates?.languages).toBeUndefined();
+    }
+
+    const fourLocale = dataset("process");
+    fourLocale.metadata.names = locales.map((language) => ({
+      language,
+      value: `Process ${language}`,
+    }));
+    resolveDataset.mockResolvedValue(fourLocale);
+    for (const locale of locales) {
+      const page = await processOverview({
+        params: Promise.resolve({ locale, ref }),
+        searchParams: Promise.resolve({}),
+      });
+      expect(page.robots).toEqual({ index: true, follow: true });
+      expect(page.alternates?.canonical).toBe(`/${locale}/process/${ref}`);
+      expect(page.alternates?.languages).toEqual({
+        "zh-CN": `/zh-CN/process/${ref}`,
+        en: `/en/process/${ref}`,
+        de: `/de/process/${ref}`,
+        fr: `/fr/process/${ref}`,
+        "x-default": `/en/process/${ref}`,
+      });
+    }
+  });
+
+  it("marks datasets with no supported native locale noindex,follow while respecting the global gate", async () => {
+    const record = dataset("process");
+    record.metadata.names = [{ language: "und", value: "Neutral" }];
+    record.metadata.generalComment = [];
+    resolveDataset.mockResolvedValue(record);
+    const ref = `${record.key.id}@${record.key.version}`;
+
+    for (const locale of locales) {
+      const page = await processOverview({
+        params: Promise.resolve({ locale, ref }),
+        searchParams: Promise.resolve({}),
+      });
+      expect(page.robots).toEqual({ index: false, follow: true });
+      expect(page.alternates?.canonical).toBe(`/${locale}/process/${ref}`);
+      expect(page.alternates?.languages).toBeUndefined();
+    }
+
+    vi.stubEnv("PORTAL_PUBLIC_INDEXING", "disabled");
+    const translated = dataset("process");
+    resolveDataset.mockResolvedValue(translated);
+    const gated = await processOverview({
+      params: Promise.resolve({ locale: "en", ref }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(gated.robots).toEqual({ index: false, follow: true });
+  });
+});
+
+describe("real-field overview title and description templates", () => {
+  it("builds factual, intent-bearing Process titles and descriptions across all 4 locales", () => {
+    const record = dataset("process");
+    record.metadata.names = [
+      { language: "zh-CN", value: "中压电力" },
+      { language: "en", value: "Electricity, medium voltage" },
+      { language: "de", value: "Strom, Mittelspannung" },
+      { language: "fr", value: "Électricité, moyenne tension" },
+    ];
+    record.metadata.generalComment = [];
+
+    expect(datasetOverviewTitle(record, "en")).toBe(
+      "Electricity, medium voltage (China, 2024) — LCA Process Dataset",
+    );
+    expect(datasetOverviewTitle(record, "zh-CN")).toBe("中压电力（中国，2024） — LCA 过程数据集");
+    expect(datasetOverviewTitle(record, "de")).toBe(
+      "Strom, Mittelspannung (China, 2024) – Ökobilanz-Prozessdatensatz",
+    );
+    expect(datasetOverviewTitle(record, "fr")).toBe(
+      "Électricité, moyenne tension (Chine, 2024) — Jeu de données de processus ACV",
+    );
+
+    for (const locale of locales) {
+      const description = datasetOverviewDescription(record, locale);
+      expect(description).toContain("CN");
+      expect(description).toContain("2024");
+      expect(description).toContain("1 kWh");
+      expect(description).toContain("01.00.000");
+      expect(description).not.toContain(record.key.id);
+      expect(Array.from(description).length).toBeLessThanOrEqual(maximumMetaDescriptionLength);
+    }
+  });
+
+  it("builds factual Flow titles and descriptions without UUID fallback when generalComment is absent", () => {
+    const record = dataset("flow");
+    record.metadata.names = [
+      { language: "zh-CN", value: "二氧化碳" },
+      { language: "en", value: "Carbon dioxide" },
+      { language: "de", value: "Kohlendioxid" },
+      { language: "fr", value: "Dioxyde de carbone" },
+    ];
+
+    expect(datasetOverviewTitle(record, "en")).toBe(
+      "Carbon dioxide (CAS 124-38-9, Elementary flow) — LCA Flow Dataset",
+    );
+    expect(datasetOverviewTitle(record, "zh-CN")).toBe(
+      "二氧化碳（CAS 124-38-9，基本流） — LCA 流数据集",
+    );
+    expect(datasetOverviewTitle(record, "de")).toBe(
+      "Kohlendioxid (CAS 124-38-9, Elementarfluss) – Ökobilanz-Flussdatensatz",
+    );
+    expect(datasetOverviewTitle(record, "fr")).toBe(
+      "Dioxyde de carbone (CAS 124-38-9, Flux élémentaire) — Jeu de données de flux ACV",
+    );
+
+    for (const locale of locales) {
+      const description = datasetOverviewDescription(record, locale);
+      expect(description).toContain("CAS 124-38-9");
+      expect(description).toContain("01.00.000");
+      expect(description).not.toContain(record.key.id);
+      expect(Array.from(description).length).toBeLessThanOrEqual(maximumMetaDescriptionLength);
+    }
+  });
+
+  it("omits absent structured fields, handles missing names cleanly, and clamps without mid-word breaks", () => {
+    const sparse = dataset("process");
+    if (sparse.metadata.kind !== "process") throw new Error("expected process");
+    sparse.metadata.names = [];
+    sparse.metadata.generalComment = [];
+    sparse.metadata.geography = { code: null, label: [], precision: "unknown" };
+    sparse.metadata.referenceYear = null;
+    sparse.metadata.functionalUnit = { amount: null, unit: null, description: [] };
+
+    expect(datasetOverviewTitle(sparse, "en")).toBe("LCA Process Dataset (v01.00.000)");
+    expect(datasetOverviewDescription(sparse, "en")).toBe(
+      "LCA process dataset · Version: 01.00.000",
+    );
+    expect(datasetOverviewTitle(sparse, "en")).not.toContain(sparse.key.id);
+    expect(datasetOverviewDescription(sparse, "en")).not.toContain(sparse.key.id);
+
+    const longText =
+      "Electricity generation from supercritical pulverized coal combustion plant with flue gas desulfurization and selective catalytic reduction in industrial grids";
+    const clamped = clampMetadataText(longText, 80);
+    expect(Array.from(clamped).length).toBeLessThanOrEqual(80);
+    expect(longText.startsWith(clamped)).toBe(true);
+    // The next character in the source must be whitespace (proving no mid-word split).
+    expect(longText[clamped.length]).toBe(" ");
+
+    const astral = "🌍".repeat(170);
+    const clampedAstral = clampMetadataText(astral, 160);
+    expect(Array.from(clampedAstral)).toHaveLength(160);
+    expect(
+      /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF]))|(?:(?<![\uD800-\uDBFF])[\uDC00-\uDFFF])/u.test(
+        clampedAstral,
+      ),
+    ).toBe(false);
   });
 });

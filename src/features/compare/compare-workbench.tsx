@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { encodeExactDatasetRefPath } from "@/features/catalog/exact-ref";
 import { localePath, type PortalLocale } from "@/i18n/routing";
 import { formatGeographyCode } from "@/i18n/geography";
 import { localizeGeographyPrecision } from "@/i18n/domain-vocabulary";
@@ -252,7 +253,7 @@ export function CompareWorkbench({
                 <TableHead className="py-3 align-top" key={candidate.ref} scope="col">
                   <Link
                     className="block [overflow-wrap:anywhere] whitespace-normal"
-                    href={localePath(locale, `process/${encodeURIComponent(candidate.ref)}`)}
+                    href={localePath(locale, `process/${encodeExactDatasetRefPath(candidate.ref)}`)}
                   >
                     {candidate.name || labels.member(index + 1)}
                     {candidate.brand && <Badge variant="outline">{candidate.brand}</Badge>}
@@ -304,7 +305,7 @@ export function CompareWorkbench({
               </span>
               <Link
                 className="min-w-0 text-sm [overflow-wrap:anywhere]"
-                href={localePath(locale, `process/${encodeURIComponent(candidate.ref)}`)}
+                href={localePath(locale, `process/${encodeExactDatasetRefPath(candidate.ref)}`)}
               >
                 <span className="sr-only">{labels.member(index + 1)}: </span>
                 {candidate.name || labels.member(index + 1)}

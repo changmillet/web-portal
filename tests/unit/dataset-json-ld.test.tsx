@@ -174,21 +174,54 @@ describe("Dataset eligibility", () => {
       });
   });
 
-  it("keeps the fallback-language marker in the eligible description", () => {
+  it("withholds Dataset JSON-LD on untranslated locales (D2 + C1)", () => {
     expect(
       datasetJsonLdEligibility(
         variant({ comment: [{ language: "en", value: eligibleComment }] }),
         "de",
       ),
     ).toEqual({
+      eligible: false,
+      reason: "untranslated-locale",
+    });
+    expect(render(processDataset, "de")).toBe("");
+    expect(render(processDataset, "fr")).toBe("");
+    expect(render(processDataset, "zh-CN")).toBe("");
+
+    const chineseOnly = variant({
+      names: [{ language: "zh-CN", value: "中压电力" }],
+      comment: [
+        {
+          language: "zh-CN",
+          value:
+            "该公开过程数据集描述了中国中压电网电力供应的生命周期清单与基本范围，包含主要发电结构与输配电背景说明。",
+        },
+      ],
+    });
+    expect(datasetJsonLdEligibility(chineseOnly, "zh-CN").eligible).toBe(true);
+    expect(render(chineseOnly, "zh-CN")).toContain('"@type":"Dataset"');
+    for (const locale of ["en", "de", "fr"] as const) {
+      expect(datasetJsonLdEligibility(chineseOnly, locale)).toEqual({
+        eligible: false,
+        reason: "untranslated-locale",
+      });
+      expect(render(chineseOnly, locale)).toBe("");
+    }
+  });
+
+  it("keeps the fallback-language marker when a locale has a native name but an English comment", () => {
+    const partialGerman = variant({
+      names: [
+        { language: "en", value: "Electricity, medium voltage" },
+        { language: "de", value: "Strom, Mittelspannung" },
+      ],
+      comment: [{ language: "en", value: eligibleComment }],
+    });
+    expect(datasetJsonLdEligibility(partialGerman, "de")).toEqual({
       eligible: true,
       reason: "eligible",
       description: `${eligibleComment} [en]`,
     });
-
-    const fromFixture = datasetJsonLdEligibility(processDataset, "de");
-    if (!fromFixture.eligible) throw new Error("expected eligible");
-    expect(fromFixture.description.endsWith("[en]")).toBe(true);
   });
 });
 

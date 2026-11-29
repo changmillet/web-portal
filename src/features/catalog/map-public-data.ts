@@ -10,7 +10,8 @@ import type {
   PortalHybridCandidate,
   PortalHybridBffVersionResponse,
 } from "@/server/hybrid/contracts";
-import type { PortalLocale } from "@/i18n/routing";
+import { locales, type PortalLocale } from "@/i18n/routing";
+import { encodeExactDatasetRefPath } from "./exact-ref";
 import { formatGeographyCode, geographyName } from "@/i18n/geography";
 import {
   formatDatasetCitation,
@@ -32,6 +33,56 @@ import type {
 import type { CompareCandidate } from "@/features/compare/compatibility";
 
 type Locale = PortalLocale;
+
+/**
+ * Map an authored BCP-47 language tag to its native Portal locale without fallback.
+ * Regional variants map to their Portal locale (`zh`/`zh-*` -> `zh-CN`, `en`/`en-*` -> `en`,
+ * `de`/`de-*` -> `de`, `fr`/`fr-*` -> `fr`); `und` and unsupported tags return `undefined`.
+ */
+export function matchNativePortalLocale(language: string): PortalLocale | undefined {
+  const base = language.trim().toLowerCase().split("-", 1)[0];
+  switch (base) {
+    case "zh":
+      return "zh-CN";
+    case "en":
+      return "en";
+    case "de":
+      return "de";
+    case "fr":
+      return "fr";
+    default:
+      return undefined;
+  }
+}
+
+/** True only when `items` contains non-empty authored text explicitly tagged for `locale`. */
+export function hasNativeLocaleText(items: LocalizedText, locale: PortalLocale): boolean {
+  return items.some(
+    (item) => item.value.trim().length > 0 && matchNativePortalLocale(item.language) === locale,
+  );
+}
+
+/**
+ * Return the ordered Portal locales that have genuine authored text on the dataset's name or
+ * generalComment fields, without cross-locale fallback.
+ */
+export function availableDatasetLocales(dataset: PublicDatasetEnvelope): PortalLocale[] {
+  return locales.filter(
+    (locale) =>
+      hasNativeLocaleText(dataset.metadata.names, locale) ||
+      hasNativeLocaleText(dataset.metadata.generalComment, locale),
+  );
+}
+
+export function hasNativeDatasetLocale(
+  dataset: PublicDatasetEnvelope,
+  locale: PortalLocale,
+): boolean {
+  return (
+    hasNativeLocaleText(dataset.metadata.names, locale) ||
+    hasNativeLocaleText(dataset.metadata.generalComment, locale)
+  );
+}
 
 export function localizedText(items: LocalizedText, locale: Locale): string | undefined {
   const displayable = items
@@ -332,7 +383,7 @@ export function mapVersions(page: PublicVersionPage, locale: Locale): VersionVie
       version: item.key.version,
       brand: item.brand?.name ?? null,
       isLatest: item.isLatest,
-      href: `/${locale}/${item.key.kind}/${encodeURIComponent(ref)}`,
+      href: `/${locale}/${item.key.kind}/${encodeExactDatasetRefPath(ref)}`,
       modifiedAt: item.modifiedAt,
       ref,
       summary: item.isLatest ? localizeLatestVersion(locale) : undefined,

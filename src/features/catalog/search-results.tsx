@@ -20,6 +20,7 @@ import { CompareChoice } from "@/features/compare/selection";
 import { SaveDataset } from "@/features/collections/saved-datasets";
 
 import { CitationCopy } from "./citation-copy";
+import { encodeExactDatasetRefPath } from "./exact-ref";
 import { groupSearchResults } from "./search-version-groups";
 import { AvailabilityBadges } from "./availability-badges";
 
@@ -90,7 +91,10 @@ export function SearchResults({
   return (
     <CatalogResultList>
       {groupSearchResults(items).map((item) => {
-        const detailHref = localePath(locale, `${item.kind}/${encodeURIComponent(item.ref)}`);
+        const detailHref = localePath(
+          locale,
+          `${item.kind}/${encodeExactDatasetRefPath(item.ref)}`,
+        );
         const citation = formatDatasetCitation(locale, {
           name: item.name,
           ref: item.ref,
@@ -218,7 +222,7 @@ export function SearchResults({
                               className="text-sm font-medium break-words"
                               href={localePath(
                                 locale,
-                                `${item.kind}/${encodeURIComponent(version.ref)}`,
+                                `${item.kind}/${encodeExactDatasetRefPath(version.ref)}`,
                               )}
                             >
                               {version.name ?? `${labels.version} ${version.version}`}

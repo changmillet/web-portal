@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { functionalLinkRel } from "@/lib/catalog-crawl-policy";
-import { defaultLocale, localePath, locales } from "@/i18n/routing";
+import { BROWSER_FALLBACK_LOCALE, resolveEntryLocale } from "@/i18n/preference";
+import { localePath, locales } from "@/i18n/routing";
 import {
   absolutePortalUrl,
   defaultLanguagePath,
@@ -140,25 +141,49 @@ describe("canonical and alternate links", () => {
     },
   );
 
-  it("keeps x-default on the same content in the default language", () => {
+  it("aligns x-default with the unheaded root fallback language on the same content", () => {
     const deep = metadata({ locale: "en", path: "browse/flow" });
     const languages = deep.alternates?.languages ?? {};
 
+    expect(resolveEntryLocale("", "")).toBe(BROWSER_FALLBACK_LOCALE);
     expect(deep.alternates?.canonical).toBe("/en/browse/flow");
-    expect(languages["x-default"]).toBe(`/${defaultLocale}/browse/flow`);
+    expect(languages["x-default"]).toBe(`/${BROWSER_FALLBACK_LOCALE}/browse/flow`);
     expect(languages["zh-CN"]).toBe("/zh-CN/browse/flow");
     expect(languages.en).toBe("/en/browse/flow");
     expect(languages.de).toBe("/de/browse/flow");
     expect(languages.fr).toBe("/fr/browse/flow");
   });
 
-  it("never advertises the redirecting root as the default-language page", () => {
-    expect(defaultLanguagePath("")).toBe("/zh-CN");
+  it("never advertises the redirecting root as the fallback-language page", () => {
+    expect(defaultLanguagePath("")).toBe(`/${BROWSER_FALLBACK_LOCALE}`);
 
     const home = metadata({ locale: "zh-CN" });
     expect(home.alternates?.canonical).toBe("/zh-CN");
-    expect(home.alternates?.languages?.["x-default"]).toBe("/zh-CN");
+    expect(home.alternates?.languages?.["x-default"]).toBe(`/${BROWSER_FALLBACK_LOCALE}`);
     expect(Object.values(home.alternates?.languages ?? {})).not.toContain("/");
+  });
+
+  it("supports custom canonical consolidation and narrowed or omitted alternate clusters", () => {
+    const narrowed = metadata({
+      locale: "zh-CN",
+      path: "process/1111@01.00.000",
+      alternateLocales: ["zh-CN", "en"],
+    });
+    expect(narrowed.alternates?.canonical).toBe("/zh-CN/process/1111@01.00.000");
+    expect(narrowed.alternates?.languages).toEqual({
+      "zh-CN": "/zh-CN/process/1111@01.00.000",
+      en: "/en/process/1111@01.00.000",
+      "x-default": "/en/process/1111@01.00.000",
+    });
+
+    const consolidated = metadata({
+      locale: "de",
+      path: "process/1111@01.00.000",
+      canonical: "/en/process/1111@01.00.000",
+      alternateLocales: null,
+    });
+    expect(consolidated.alternates?.canonical).toBe("/en/process/1111@01.00.000");
+    expect(consolidated.alternates?.languages).toBeUndefined();
   });
 
   it("keeps the share image and OpenGraph locale on every page", () => {

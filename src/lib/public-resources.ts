@@ -4,9 +4,19 @@ import type { PortalLocale } from "@/i18n/routing";
 export function publicResources(locale: PortalLocale) {
   const docsLocale = locale === "zh-CN" ? "zh" : locale;
   const docsHome = locale === "zh-CN" ? "/" : `/${locale}/`;
+  const databaseDocsBase = `https://docs.tiangong.earth/${docsLocale}/docs/database`;
   return {
     docs: `https://docs.tiangong.earth${docsHome}`,
     dataGuide: `https://docs.tiangong.earth/${docsLocale}/docs/user-guide/data-use/`,
+    databaseDocs: `${databaseDocsBase}/`,
+    databaseOverview: `${databaseDocsBase}/overview/`,
+    databaseProduction: `${databaseDocsBase}/production/`,
+    databaseModeling: `${databaseDocsBase}/modeling/`,
+    supplyMarkets: `${databaseDocsBase}/supply-markets/`,
+    generatedData: `${databaseDocsBase}/generated-data/`,
+    versionsCitation: `${databaseDocsBase}/versions-citation/`,
+    databaseComparison: `${databaseDocsBase}/comparison/`,
+    databaseGlossary: `${databaseDocsBase}/glossary/`,
     tidas: `https://tidas.tiangong.earth${docsHome}`,
     pcr: `https://pcr.tiangong.earth${locale === "zh-CN" ? "/" : "/en/"}`,
     lcdn: "https://lcdn.tiangong.earth/",

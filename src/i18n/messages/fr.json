@@ -451,7 +451,18 @@
     "searchHelp": "Rechercher en décrivant un besoin",
     "searchHelpBody": "Décrivez le produit, la région, la période et la technologie recherchés. Les résultats par mots-clés s’affichent d’abord, puis une mise à jour est proposée lorsque les résultats adaptés à la description sont prêts. Ils correspondent à des jeux de données existants ; consultez leurs détails pour évaluer leur pertinence.",
     "selectionHelp": "Conserver et comparer des versions",
-    "selectionHelpBody": "Enregistrez des versions de processus et de flux, ajoutez des notes et partagez votre sélection. Comparez 2 à 4 versions de processus pour examiner leur périmètre et leurs méthodes, en tenant compte des frontières du système et des objectifs de l’étude."
+    "selectionHelpBody": "Enregistrez des versions de processus et de flux, ajoutez des notes et partagez votre sélection. Comparez 2 à 4 versions de processus pour examiner leur périmètre et leurs méthodes, en tenant compte des frontières du système et des objectifs de l’étude.",
+    "deepDocs": "Documentation complète sur la base et la méthodologie",
+    "deepDocsBody": "Cette page résume les règles de lecture et de sélection du catalogue public. Pour consulter en détail le pipeline de production et de revue des données, les conventions de modélisation et d’allocation, la liaison régionale d’approvisionnement, les données générées, les versions, licences et modèles de citation, ainsi que l’interopérabilité entre bases, ouvrez la rubrique « Base de données et méthodologie » du site de documentation.",
+    "deepDocsHub": "Ouvrir la rubrique « Base de données et méthodologie »",
+    "deepDocsOverview": "Vue d’ensemble de la base de données",
+    "deepDocsProduction": "Production des données et pipeline de publication",
+    "deepDocsModeling": "Conventions de modélisation et de calcul",
+    "deepDocsSupplyMarkets": "Liaison d’approvisionnement et mécanisme de marché",
+    "deepDocsGeneratedData": "Données générées et artefacts de publication",
+    "deepDocsVersionsCitation": "Versions, licences et citation",
+    "deepDocsComparison": "Comparaison des bases et interopérabilité",
+    "deepDocsGlossary": "Glossaire et repères terminologiques"
   },
   "CatalogReference": {
     "catalog": "Catalogue de données",
@@ -731,6 +742,7 @@
     "versionTitle": "Versions et citations",
     "versionBody": "Conservez le nom, la version exacte et le lien du jeu de données utilisé. Avant de comparer les résultats, vérifiez aussi la compatibilité des unités, des méthodes et des frontières du système.",
     "guideAction": "Lire le guide d’utilisation des données",
+    "databaseDocsAction": "Lire la documentation Base de données et méthodologie",
     "methodologyAction": "À propos des données",
     "accessTitle": "Accès aux données et licences",
     "accessBody": "Consultez le catalogue sans connexion. Avant d’obtenir les données complètes, vérifiez la licence du jeu de données et du fournisseur pour connaître les modalités de téléchargement et de réutilisation.",

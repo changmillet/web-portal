@@ -142,6 +142,14 @@ export function DatabaseGuide({
             >
               {site === "atlas" ? atlas.officialAction : labels.guideAction}
             </a>
+            {site === "tiangong" && (
+              <a
+                className="text-foreground underline underline-offset-4"
+                href={resources.databaseDocs}
+              >
+                {labels.databaseDocsAction}
+              </a>
+            )}
             <Link
               className="text-foreground underline underline-offset-4"
               href={localePath(locale, "methodology")}

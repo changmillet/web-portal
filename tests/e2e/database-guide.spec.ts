@@ -13,19 +13,30 @@ for (const locale of locales) {
     page,
     request,
   }) => {
-    const { DatabaseGuide: text } = dictionaries[locale];
+    const { DatabaseGuide: text, Methodology: methodology } = dictionaries[locale];
+    const docsLocale = locale === "zh-CN" ? "zh" : locale;
+    const databaseDocsUrl = `https://docs.tiangong.earth/${docsLocale}/docs/database/`;
     const response = await request.get(`/${locale}/lca-database`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain(text.title);
     expect(html).toContain(`/${locale}/browse/process`);
     expect(html).toContain("https://lcdn.tiangong.earth/");
+    expect(html).toContain(databaseDocsUrl);
+    const methodologyResponse = await request.get(`/${locale}/methodology`);
+    expect(methodologyResponse.status()).toBe(200);
+    const methodologyHtml = await methodologyResponse.text();
+    expect(methodologyHtml).toContain(methodology.deepDocs);
+    expect(methodologyHtml).toContain(`${databaseDocsUrl}supply-markets/`);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/${locale}/lca-database`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(text.title);
     await expect(page).toHaveTitle(
       `${text.title} · ${locale === "zh-CN" ? "天工 LCA" : "TianGong LCA"}`,
     );
+    await expect(
+      page.getByRole("link", { name: text.databaseDocsAction, exact: true }),
+    ).toHaveAttribute("href", databaseDocsUrl);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       new RegExp(`/${locale}/lca-database$`),

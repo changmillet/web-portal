@@ -451,7 +451,18 @@
     "searchHelp": "Suche nach einer Bedarfsbeschreibung",
     "searchHelpBody": "Beschreiben Sie Produkt, Region, Zeitraum und Technologie. Zunächst erscheinen Stichwortergebnisse; passende Ergebnisse zur Beschreibung werden anschließend angekündigt. Treffer beziehen sich auf vorhandene Katalogdatensätze. Prüfen Sie ihre Details auf Eignung.",
     "selectionHelp": "Versionen speichern und vergleichen",
-    "selectionHelpBody": "Prozess- und Flussversionen speichern, Notizen ergänzen und die Auswahl teilen. Vergleichen Sie 2–4 Prozessversionen hinsichtlich Geltungsbereich und Methoden. Berücksichtigen Sie vor der Nutzung Systemgrenzen und Studienziele."
+    "selectionHelpBody": "Prozess- und Flussversionen speichern, Notizen ergänzen und die Auswahl teilen. Vergleichen Sie 2–4 Prozessversionen hinsichtlich Geltungsbereich und Methoden. Berücksichtigen Sie vor der Nutzung Systemgrenzen und Studienziele.",
+    "deepDocs": "Vollständige Datenbank- und Methodikdokumentation",
+    "deepDocsBody": "Diese Seite fasst die Lese- und Auswahlregeln für den öffentlichen Katalog zusammen. Ausführliche Informationen zu Datenproduktion und Prüfpipeline, Modellierungs- und Allokationskonventionen, regionaler Versorgungsverknüpfung, generierten Artefakten, Versionen, Lizenzen, Zitiervorlagen und datenbankübergreifender Interoperabilität finden Sie im Bereich „Datenbank & Methodik“ der Dokumentationsseite.",
+    "deepDocsHub": "Bereich „Datenbank & Methodik“ öffnen",
+    "deepDocsOverview": "Datenbanküberblick",
+    "deepDocsProduction": "Datenproduktion & Release-Pipeline",
+    "deepDocsModeling": "Modellierungs- und Berechnungskonventionen",
+    "deepDocsSupplyMarkets": "Versorgungsverknüpfung & Marktmechanismus",
+    "deepDocsGeneratedData": "Generierte Daten & Release-Artefakte",
+    "deepDocsVersionsCitation": "Versionen, Lizenzen & Zitierung",
+    "deepDocsComparison": "Datenbankvergleich & Interoperabilität",
+    "deepDocsGlossary": "Fachglossar & Begriffsübersicht"
   },
   "CatalogReference": {
     "catalog": "Datenkatalog",
@@ -731,6 +742,7 @@
     "versionTitle": "Versionen und Zitate",
     "versionBody": "Halten Sie Name, genaue Version und Link des verwendeten Datensatzes fest. Prüfen Sie vor einem Ergebnisvergleich außerdem die Vereinbarkeit von Einheiten, Methoden und Systemgrenzen.",
     "guideAction": "Anleitung zur Datennutzung lesen",
+    "databaseDocsAction": "Dokumentation zu Datenbank & Methodik lesen",
     "methodologyAction": "Über die Daten",
     "accessTitle": "Datenzugang und Lizenzen",
     "accessBody": "Den Katalog ohne Anmeldung durchsuchen. Prüfen Sie vor dem Bezug vollständiger Daten die Lizenz des Datensatzes und des Anbieters auf Downloadmöglichkeiten und Wiederverwendungsbedingungen.",

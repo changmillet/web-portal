@@ -1,3 +1,4 @@
+import { brandConfig } from "@/server/brand";
 import { MethodologyOverview } from "@/features/catalog/methodology-overview";
 import type { Metadata } from "next";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
@@ -24,5 +25,11 @@ export default async function MethodologyPage({ params }: PageProps<"/[locale]/m
   const { locale } = await params;
   if (!isPortalLocale(locale)) notFound();
   setRequestLocale(locale);
-  return <MethodologyOverview labels={(await getMessages({ locale })).Methodology} />;
+  return (
+    <MethodologyOverview
+      site={brandConfig.site}
+      locale={locale}
+      labels={(await getMessages({ locale })).Methodology}
+    />
+  );
 }

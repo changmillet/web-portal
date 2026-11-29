@@ -9,13 +9,49 @@ describe("public resource language boundaries", () => {
       tidas: "https://tidas.tiangong.earth/",
       pcr: "https://pcr.tiangong.earth/",
       dataGuide: "https://docs.tiangong.earth/zh/docs/user-guide/data-use/",
+      databaseDocs: "https://docs.tiangong.earth/zh/docs/database/",
+      databaseOverview: "https://docs.tiangong.earth/zh/docs/database/overview/",
+      databaseProduction: "https://docs.tiangong.earth/zh/docs/database/production/",
+      databaseModeling: "https://docs.tiangong.earth/zh/docs/database/modeling/",
+      supplyMarkets: "https://docs.tiangong.earth/zh/docs/database/supply-markets/",
+      generatedData: "https://docs.tiangong.earth/zh/docs/database/generated-data/",
+      versionsCitation: "https://docs.tiangong.earth/zh/docs/database/versions-citation/",
+      databaseComparison: "https://docs.tiangong.earth/zh/docs/database/comparison/",
+      databaseGlossary: "https://docs.tiangong.earth/zh/docs/database/glossary/",
     });
   });
-  it("keeps actual German and French documents while linking to PCR's published English edition", () => {
-    for (const locale of ["de", "fr"] as const) {
+  it("keeps actual English, German and French documents while linking to PCR's published English edition", () => {
+    for (const locale of ["en", "de", "fr"] as const) {
       const links = publicResources(locale);
       expect(links.docs).toBe(`https://docs.tiangong.earth/${locale}/`);
-      expect(links.dataGuide).toContain(`/${locale}/docs/`);
+      expect(links.dataGuide).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/user-guide/data-use/`,
+      );
+      expect(links.databaseDocs).toBe(`https://docs.tiangong.earth/${locale}/docs/database/`);
+      expect(links.databaseOverview).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/overview/`,
+      );
+      expect(links.databaseProduction).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/production/`,
+      );
+      expect(links.databaseModeling).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/modeling/`,
+      );
+      expect(links.supplyMarkets).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/supply-markets/`,
+      );
+      expect(links.generatedData).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/generated-data/`,
+      );
+      expect(links.versionsCitation).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/versions-citation/`,
+      );
+      expect(links.databaseComparison).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/comparison/`,
+      );
+      expect(links.databaseGlossary).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/glossary/`,
+      );
       expect(links.pcr).toBe("https://pcr.tiangong.earth/en/");
     }
   });

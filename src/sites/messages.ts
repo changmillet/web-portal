@@ -29,6 +29,7 @@ export function siteMessages(
       description: info.community.description,
     },
     Methodology: { ...base.Methodology, description: info.dataDescription },
+    Browse: { ...base.Browse, databaseGuideLink: info.dataTitle },
     DatabaseGuide: {
       ...base.DatabaseGuide,
       title: info.dataTitle,

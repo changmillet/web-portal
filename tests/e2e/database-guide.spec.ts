@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { tiangongRepresentativeProcessExamples } from "../../src/features/catalog/database-guide-examples";
 import { locales } from "../../src/i18n/routing";
+import { publicResources } from "../../src/lib/public-resources";
 import en from "../../src/i18n/messages/en.json" with { type: "json" };
 import zh from "../../src/i18n/messages/zh-CN.json" with { type: "json" };
 import de from "../../src/i18n/messages/de.json" with { type: "json" };
@@ -13,21 +15,43 @@ for (const locale of locales) {
     page,
     request,
   }) => {
-    const { DatabaseGuide: text, Methodology: methodology } = dictionaries[locale];
-    const docsLocale = locale === "zh-CN" ? "zh" : locale;
-    const databaseDocsUrl = `https://docs.tiangong.earth/${docsLocale}/docs/database/`;
+    const {
+      DatabaseGuide: text,
+      Methodology: methodology,
+      Common: common,
+      BrandHome: brandHome,
+      Browse: browse,
+    } = dictionaries[locale];
+    const resources = publicResources(locale);
     const response = await request.get(`/${locale}/lca-database`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain(text.title);
     expect(html).toContain(`/${locale}/browse/process`);
     expect(html).toContain("https://lcdn.tiangong.earth/");
-    expect(html).toContain(databaseDocsUrl);
+    expect(html).toContain(resources.databaseDocs);
+    expect(html).toContain(resources.prismHome);
+    expect(html).toContain(resources.prismDatabaseComparison);
+    for (const example of tiangongRepresentativeProcessExamples) {
+      expect(html).toContain(`/${locale}/process/${example.id}@${example.version}`);
+    }
+    const homeResponse = await request.get(`/${locale}`);
+    expect(homeResponse.status()).toBe(200);
+    const homeHtml = await homeResponse.text();
+    expect(homeHtml).toContain(`/${locale}/lca-database`);
+    expect(homeHtml).toContain(brandHome.databaseAction);
+    for (const dimension of ["process", "flow", "region"] as const) {
+      const browseResponse = await request.get(`/${locale}/browse/${dimension}`);
+      expect(browseResponse.status()).toBe(200);
+      const browseHtml = await browseResponse.text();
+      expect(browseHtml).toContain(`/${locale}/lca-database`);
+      expect(browseHtml).toContain(browse.databaseGuideLink);
+    }
     const methodologyResponse = await request.get(`/${locale}/methodology`);
     expect(methodologyResponse.status()).toBe(200);
     const methodologyHtml = await methodologyResponse.text();
     expect(methodologyHtml).toContain(methodology.deepDocs);
-    expect(methodologyHtml).toContain(`${databaseDocsUrl}supply-markets/`);
+    expect(methodologyHtml).toContain(resources.supplyMarkets);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/${locale}/lca-database`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(text.title);
@@ -36,7 +60,26 @@ for (const locale of locales) {
     );
     await expect(
       page.getByRole("link", { name: text.databaseDocsAction, exact: true }),
-    ).toHaveAttribute("href", databaseDocsUrl);
+    ).toHaveAttribute("href", resources.databaseDocs);
+    await expect(
+      page.getByRole("link", { name: text.prismComparisonAction, exact: true }),
+    ).toHaveAttribute("href", resources.prismDatabaseComparison);
+    await expect(
+      page
+        .getByRole("navigation", { name: text.resourcesTitle })
+        .getByRole("link", { name: common.prismResource, exact: true }),
+    ).toHaveAttribute("href", resources.prismHome);
+    const examplesRegion = page.getByRole("region", { name: text.examplesTitle });
+    await expect(examplesRegion.getByRole("article")).toHaveCount(
+      tiangongRepresentativeProcessExamples.length,
+    );
+    for (const example of tiangongRepresentativeProcessExamples) {
+      const exampleLink = examplesRegion
+        .locator(`a[href="/${locale}/process/${example.id}@${example.version}"]`)
+        .first();
+      await expect(exampleLink).toBeVisible();
+      await expect(exampleLink).not.toHaveAttribute("rel", /nofollow/);
+    }
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       new RegExp(`/${locale}/lca-database$`),
@@ -120,6 +163,14 @@ test("database discovery works without JavaScript and site identity does not rep
     await page.getByRole("link", { name: en.DatabaseGuide.processAction, exact: true }).click();
     await expect(page).toHaveURL(/\/en\/browse\/process$/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const browseGuideLink = page
+      .getByRole("main")
+      .getByRole("link", { name: en.Browse.databaseGuideLink, exact: true });
+    await expect(browseGuideLink).toHaveAttribute("href", "/en/lca-database");
+    await expect(browseGuideLink).not.toHaveAttribute("rel", /nofollow/);
+    await browseGuideLink.click();
+    await expect(page).toHaveURL(/\/en\/lca-database$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.DatabaseGuide.title);
   } finally {
     await context.close();
   }

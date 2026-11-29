@@ -5,6 +5,7 @@ export function publicResources(locale: PortalLocale) {
   const docsLocale = locale === "zh-CN" ? "zh" : locale;
   const docsHome = locale === "zh-CN" ? "/" : `/${locale}/`;
   const databaseDocsBase = `https://docs.tiangong.earth/${docsLocale}/docs/database`;
+  const prismLocale = locale === "zh-CN" ? "zh" : "en";
   return {
     docs: `https://docs.tiangong.earth${docsHome}`,
     dataGuide: `https://docs.tiangong.earth/${docsLocale}/docs/user-guide/data-use/`,
@@ -19,6 +20,8 @@ export function publicResources(locale: PortalLocale) {
     databaseGlossary: `${databaseDocsBase}/glossary/`,
     tidas: `https://tidas.tiangong.earth${docsHome}`,
     pcr: `https://pcr.tiangong.earth${locale === "zh-CN" ? "/" : "/en/"}`,
+    prismHome: `https://prism.tiangong.earth${locale === "zh-CN" ? "/" : "/en/"}`,
+    prismDatabaseComparison: `https://prism.tiangong.earth/${prismLocale}/docs/book/lca-database-landscape-and-history/`,
     lcdn: "https://lcdn.tiangong.earth/",
   } as const;
 }

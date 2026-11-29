@@ -73,20 +73,31 @@ const meta = {
       localePath(locale, "browse/process"),
     );
     if (args.site === "atlas") {
-      await expect(canvasElement.textContent).not.toMatch(/tiangong|天工|LCDN|\bGLAD\b/i);
+      await expect(canvasElement.textContent).not.toMatch(/tiangong|天工|prism|LCDN|\bGLAD\b/i);
       await expect(canvasElement.querySelectorAll('a[href*="tiangong"]')).toHaveLength(0);
+      await expect(canvasElement.querySelectorAll('a[href*="prism"]')).toHaveLength(0);
       await expect(
         canvasElement.querySelector(`a[href="${lifeCycleInitiativeUrl}"]`),
       ).not.toBeNull();
     } else {
+      const resources = publicResources(locale);
+      const examples = within(canvas.getByRole("region", { name: labels.examplesTitle }));
+      await expect(examples.getAllByRole("article")).toHaveLength(3);
       await expect(canvas.getByRole("link", { name: labels.guideAction })).toHaveAttribute(
         "href",
-        publicResources(locale).dataGuide,
+        resources.dataGuide,
       );
       await expect(canvas.getByRole("link", { name: labels.databaseDocsAction })).toHaveAttribute(
         "href",
-        publicResources(locale).databaseDocs,
+        resources.databaseDocs,
       );
+      await expect(
+        canvas.getByRole("link", { name: labels.prismComparisonAction }),
+      ).toHaveAttribute("href", resources.prismDatabaseComparison);
+      const resourceNav = within(canvas.getByRole("navigation", { name: labels.resourcesTitle }));
+      await expect(
+        resourceNav.getByRole("link", { name: dictionaries[locale].Common.prismResource }),
+      ).toHaveAttribute("href", resources.prismHome);
       await expect(canvas.getByRole("link", { name: labels.distributionAction })).toHaveAttribute(
         "href",
         "https://lcdn.tiangong.earth/",

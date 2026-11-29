@@ -231,10 +231,12 @@ export function CatalogSearchHeading({
   title,
   description,
   actions,
+  guide,
 }: {
   title: string;
   description: string;
   actions: ReactNode;
+  guide?: ReactNode;
 }) {
   return (
     <header className="catalog-results-intro">
@@ -243,6 +245,7 @@ export function CatalogSearchHeading({
         {actions}
       </div>
       <p className="text-muted-foreground mt-2">{description}</p>
+      {guide ? <p className="mt-2 text-sm">{guide}</p> : null}
     </header>
   );
 }

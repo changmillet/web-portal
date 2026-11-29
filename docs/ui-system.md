@@ -1,6 +1,6 @@
 ---
-lastReviewedAt: 2026-11-19
-lastReviewedCommit: 08b6645e48a146caf0649892f6a4bf101c3c4f7e
+lastReviewedAt: 2026-11-29
+lastReviewedCommit: bdf9789b53b0dc5d43bcd441ee6b494222073645
 title: Portal UI and component standards
 docType: contract
 scope: repo

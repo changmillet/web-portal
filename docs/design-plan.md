@@ -23,7 +23,7 @@ checkPaths:
   - contracts/database-engine/portal/**
   - edgeone.json
 lastReviewedAt: 2026-11-29
-lastReviewedCommit: cd636f408e6194349b4e62583d70300f39c23573
+lastReviewedCommit: 5fe98c90e50615d4e7360923f74340278334b92d
 lastReviewedNote: "Portal #210: reviewed four-locale TianGong-only deep links from /lca-database and /methodology to docs.tiangong.earth Database & Methodology pages while preserving Atlas brand isolation, read-only boundaries, accessibility, and Storybook/E2E contracts."
 related:
   - docs/ui-system.md

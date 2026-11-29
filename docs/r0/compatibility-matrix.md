@@ -20,8 +20,8 @@ checkPaths:
   - src/app/r0-compat/**
   - tests/e2e/r0-compat.spec.ts
   - tests/fixtures/hmac/**
-lastReviewedAt: 2026-11-12
-lastReviewedCommit: d127295f31c6a0c1f0ff2b4211b4868c3b07a2ea
+lastReviewedAt: 2026-11-29
+lastReviewedCommit: 5fe98c90e50615d4e7360923f74340278334b92d
 lastReviewedNote: "Portal #187: reviewed the disabled-by-default server-only withdrawal relay, public IndexNow file and credential-leak checks. Existing rendering, CSP/ISR, brand and UI boundaries remain unchanged; exact hosted feed activation remains a separate acceptance gate."
 related:
   - ../design-plan.md

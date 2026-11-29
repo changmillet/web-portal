@@ -131,7 +131,7 @@ test("keeps early selections stable until a late update is accepted and exposes 
   await expect(versionLink).toBeVisible();
   await expect(versionLink).toHaveAttribute(
     "href",
-    /11111111-1111-1111-1111-111111111111%4000\.99\.999$/u,
+    /11111111-1111-1111-1111-111111111111@00\.99\.999$/u,
   );
   const violations = (await new AxeBuilder({ page }).analyze()).violations.filter(
     ({ impact }) => impact === "serious" || impact === "critical",

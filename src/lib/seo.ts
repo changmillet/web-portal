@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { defaultLocale, localePath, locales, type PortalLocale } from "@/i18n/routing";
+import { BROWSER_FALLBACK_LOCALE } from "@/i18n/preference";
+import { localePath, locales, type PortalLocale } from "@/i18n/routing";
 import { brandConfig } from "@/server/brand";
 
 const openGraphLocales: Record<PortalLocale, string> = {
@@ -64,16 +65,20 @@ export function publicIndexingEnabled(
 }
 
 /**
- * Same-content default-language URL. `/` only redirects to `/zh-CN`, so an `x-default` pointing at
- * `/` would advertise a redirect; every path, including the site root, resolves to its real page.
+ * Same-content fallback-language URL aligned with unheaded `/` negotiation (`BROWSER_FALLBACK_LOCALE`).
+ * `/` responds with a request-aware 307 redirect rather than indexable content, so `x-default`
+ * points directly to the matching real fallback page instead of advertising a redirect.
  */
 export function defaultLanguagePath(path: string): string {
-  return localePath(defaultLocale, path.replace(/^\/+/, ""));
+  return localePath(BROWSER_FALLBACK_LOCALE, path.replace(/^\/+/, ""));
 }
 
 type LocalizedMetadataInput = {
   locale: PortalLocale;
   path?: string;
+  canonical?: string;
+  alternateLocales?: readonly PortalLocale[] | null;
+  xDefaultLocale?: PortalLocale;
   title: string;
   description: string;
   index?: boolean;
@@ -81,25 +86,37 @@ type LocalizedMetadataInput = {
 };
 
 export function localizedMetadata({
+  alternateLocales,
+  canonical,
   description,
   follow = true,
   index,
   locale,
   path = "",
   title,
+  xDefaultLocale,
 }: LocalizedMetadataInput): Metadata {
   const normalizedPath = path.replace(/^\/+/, "");
-  const languages = Object.fromEntries(
-    locales.map((candidate) => [candidate, localePath(candidate, normalizedPath)]),
-  );
+  const effectiveAlternates = alternateLocales === undefined ? locales : alternateLocales;
+  let languages: Record<string, string> | undefined;
+  if (effectiveAlternates && effectiveAlternates.length > 0) {
+    const resolvedXDefault =
+      xDefaultLocale ??
+      (effectiveAlternates.includes(BROWSER_FALLBACK_LOCALE)
+        ? BROWSER_FALLBACK_LOCALE
+        : effectiveAlternates[0]!);
+    languages = {
+      ...Object.fromEntries(
+        effectiveAlternates.map((candidate) => [candidate, localePath(candidate, normalizedPath)]),
+      ),
+      "x-default": localePath(resolvedXDefault, normalizedPath),
+    };
+  }
 
   return {
     alternates: {
-      canonical: localePath(locale, normalizedPath),
-      languages: {
-        ...languages,
-        "x-default": defaultLanguagePath(normalizedPath),
-      },
+      canonical: canonical ?? localePath(locale, normalizedPath),
+      ...(languages ? { languages } : {}),
     },
     description,
     openGraph: {

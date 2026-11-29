@@ -14,11 +14,7 @@ import { listPublicDatasetVersions } from "@/server/data/catalog";
 
 export async function generateMetadata({
   params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string; ref: string }>;
-  searchParams: Promise<{ cursor?: string | string[] }>;
-}): Promise<Metadata> {
+}: PageProps<"/[locale]/process/[ref]/versions">): Promise<Metadata> {
   const { locale, ref } = await params;
   if (!isPortalLocale(locale)) return {};
   const dataset = await resolvePublicDataset("process", locale, ref);
@@ -36,7 +32,8 @@ export async function generateMetadata({
       title: t("versionsTitle"),
       versionLabel: t("currentVersion"),
     }),
-    index: !safePublicCursor((await searchParams).cursor),
+    follow: true,
+    index: false,
     locale,
     path: `process/${record.ref}/versions`,
     title: `${t("versionsTitle")} · ${record.name}`,

@@ -872,30 +872,35 @@ Portal 只使用前两种展示详情与显式选中比较；不以公开排名�
 
 ### 11.1 HTML-first
 
+- 详情概览页保留 `<h1>` 为原始本地化名称；四语 `<title>` 与 `<meta name="description">` 仅组合记录中真实存在的结构化字段（名称、地区、参考年、功能单位或流类型/CAS 号/参考流属性、精确版本与公开 `generalComment`），按码点与词边界裁剪，不虚构字段，也不在存在真实结构化属性时退回裸 UUID。站内详情与版本链接统一保留精确引用中的字面量 `@`，避免 `%40` 与 canonical/sitemap 网址不一致。
 - 详情子页面 description 组合真实本地化数据集名称、精确版本和该 tab 的用途；保留来源语言回退标记，缺失名称直接省略，不以 UUID 填充。已知不提供 Exchanges 或 LCIA 的能力使用现有的不可用说明，不为 metadata 额外请求结果，也不据临时失败改变 canonical、hreflang 或索引策略。
 - 首页、目录、详情元数据和公开 LCIA 摘要必须存在于初始 HTML；
 - 每个 `/:locale` 初始响应的 `<html lang>` 必须等于已验证的路由 locale；不能依赖水合后脚本修正，也不能通过读取请求 header 把 SSG/ISR 全部转为动态渲染；
 - 关闭 JavaScript 后仍能完成 identifier/lexical 搜索提交、翻页、详情阅读和 tab 跳转；Hybrid 明确不属于无 JS 基线；
 - `generateMetadata` 读取同一 server query，生成 title、description、canonical、Open Graph 与 alternates；
 - 本地化页面的 HTML title 使用当前语言的页面标题与部署品牌名称，显式覆盖根 document 的默认模板；首页保留已审阅的品牌与用途完整标题，不重复追加品牌。Open Graph 的页面标题和站点名称继续分别提供。
-- 每个公开版本输出 Schema.org `Dataset` JSON-LD；Database 目录输出 `DataCatalog`；
+- 仅在具备当前页面语言真实原文的公开精确版本概览页上按资格输出 Schema.org `Dataset` JSON-LD（未翻译语言不输出）；Database 目录输出 `DataCatalog`；
 - JSON-LD 只声明真实存在的 license、spatialCoverage、temporalCoverage 和 distribution。当前公开 DTO 的 providerName 来自数据所有权方，dataGenerator 命名引用也不携带 Person/Organization 类型；因此当前不输出 creator，不能把所有权方、录入者或平台运营方推断成作者，也不猜实体类型。将来输出 creator 必须先有明确的创建角色与实体类型契约。
 - 详情页按原始公开字段分别展示非空的数据生成方、数据所有权方与访问/使用限制；声明的许可类型取 administration.licenseType，保持原文，不把 source.licenseId 的字段名视为正式许可证事实。数据名称沿用既有来源语言回退标记。JSON-LD license 与“查看许可”链接只取明确提供的 source.licenseUrl；免费类别、公开能力或仓库软件许可证都不能替代它。未知信息继续缺省，Google 可选字段提示不作为补造数据的理由。
-- `Dataset.description` 取公开 `generalComment`（与页面可见文本、页面 metadata 同一来源），仅折叠排版空白。只有同时具备真实 `name` 与 50–5,000 **Unicode 字符**（按码点计数，不拆分代理对）的描述时才输出该 JSON-LD；缺失、全空白、过短或没有真实名称时不输出该 script，也不得用 identifier、填充文本或摘要凑合。超长按词边界截断，但若词边界会使结果短于 50 字符则退回按上限硬截断（不追加字符）。展示资格与页面是否可索引相互独立：缺少合法描述不改变页面的 robots 指令、canonical 或 metadata description。
+- `Dataset.description` 取公开 `generalComment`（与页面可见文本、页面 metadata 同一来源），仅折叠排版空白。只有同时具备当前页面语言的真实原文（`names` 或 `generalComment` 严格匹配语言标签，不靠跨语种回退）、真实 `name` 与 50–5,000 **Unicode 字符**（按码点计数，不拆分代理对）的描述时才输出该 JSON-LD；未翻译语种、缺失、全空白、过短或没有真实名称时不输出该 script，也不得用 identifier、填充文本或摘要凑合。超长按词边界截断，但若词边界会使结果短于 50 字符则退回按上限硬截断（不追加字符）。已翻译语种页面的展示资格与页面是否可索引相互独立：缺少合法描述不改变页面的 robots 指令、canonical 或 metadata description。
 
 ### 11.2 索引控制
 
-- 可索引：首页、受控 Browse 目录、Process/Flow 精确版本、方法论、扩展阶段的 Database；
-- 不索引：任意 Search、Compare、Collections、Map 参数组合；
+- 可索引：首页、受控 Browse 目录、具备当前语言原文的 Process/Flow 精确版本概览页、方法论、扩展阶段的 Database；
+- 不索引：任意 Search、Compare、Collections、Map 参数组合，以及全部 7 个详情子页（Process 的 `method`、`exchanges`、`lcia`、`quality`、`provenance`、`versions` 与 Flow 的 `versions` 保持 HTTP 200 与 `noindex,follow`，不进入 sitemap）；
+- Process/Flow 精确版本概览页的 4 个语言 URL 对人类访客始终返回 HTTP 200（绝不 404 或跳转），并严格按 `metadata.names` / `generalComment` 的真实作者语言标签（不含回退）控制索引与规范信号：
+  - 当前请求语言具备真实原文：受全局开关约束下可索引、自规范（self-canonical），`hreflang` 仅互指该记录实际具备原文的语言集合（`x-default` 优先指向集合内的 `en`，缺失 `en` 时指向首个可用原文语言，如 `zh-CN`），满足资格时输出 `Dataset` JSON-LD；
+  - 当前请求语言缺少原文但记录具备真实英文原文（D2）：保持 HTTP 200 与可索引状态（不与跨语言 canonical 冲突地叠加 `noindex`），`<link rel="canonical">` 指向同记录 `/en/...`，省略 `hreflang` 避免未翻译页进入互指簇，且不输出 `Dataset` JSON-LD；
+  - 当前请求语言与英文原文均缺失（C1 过渡策略）：有真实中文原文的 `/zh-CN/...` 保持可索引、自规范且仅声明 `zh-CN`（`x-default` -> `zh-CN`）；未翻译的 `en`/`de`/`fr`（或全无受支持语言原文的记录）输出 `noindex,follow`、保持自规范（绝不把 `en`/`de`/`fr` canonical 到 `zh-CN`）、省略 `hreflang` 且不输出 `Dataset` JSON-LD；
 - Facet URL 使用 `noindex,follow`，避免 query × filter 的无限索引空间；
 - 公开 Search、Compare、Collections 路径允许抓取，使其初始 HTML 的 `noindex` 可被读取；Search/Compare 保留 `follow`，Collections 保留 `nofollow`。启用公开索引时 robots 仅保留 `/r0-compat/` 的禁抓规则，全局禁用时仍为 `Disallow: /`。这不是数据访问控制，也不保证搜索引擎已完成移除。
 - 指向四语 Search、Compare、Collections 的站内功能链接统一附加 `rel="nofollow"`，抑制参数组合发现；共享 `FeedbackLink` 与 SVG 地图原生 Link 使用同一策略，保留现有 rel token、原生 href、无 JS 操作和 `prefetch=false`。此属性只是爬虫提示，不是速率限制；详情、版本、受控 Browse 和其他正常内容链接保持可发现，三类功能页不进入 sitemap。Search HTML 的 private/no-store、公开 RPC 短缓存和有界准入不变，GET 抓取不得触发 Hybrid/AI POST。
-- zh-CN/en/de/fr 在 HTML 与 sitemap 中互相声明 self-inclusive reciprocal `hreflang`；基础 sitemap 为 8 个静态路径 × 4 种语言输出 32 条各自独立的规范 `<url>`，每条互指同一语言集合；
-- `x-default` 指向同内容的默认语言页面（`/zh-CN/...`）；`/` 按用户语言协商跳转，因此不进入 sitemap，也不作为 `x-default`；
+- 静态与受控页面在 HTML 与 sitemap 中为 zh-CN/en/de/fr 互相声明 self-inclusive reciprocal `hreflang`；基础 sitemap 为 8 个静态路径 × 4 种语言输出 32 条各自独立的规范 `<url>`，每条互指同一语言集合；
+- 静态与受控页面的 `x-default` 指向同内容的英文回退页面（`/en/...`，与未携带语言偏好时 `/` 的 307 协商回退语言 `BROWSER_FALLBACK_LOCALE` 一致）；`/` 按用户语言协商跳转，因此不进入 sitemap，也不作为 `x-default`；
 - 页面 metadata 与 robots.txt 共用同一 `PORTAL_PUBLIC_INDEXING` 开关，且全局开关优先：未启用时即使页面显式 `index: true` 也不索引，页面仍可自行 `index: false` 退出。robots `Disallow` 仍会阻止爬虫抓取，被 disallow 的路径上的 `noindex` 因此读不到——metadata 属于纵深防御，不等于已从索引移除；确实需要移除时应让该页可被抓取并下发 `noindex`；
 - Database sitemap manifest 仍固定返回 64 个 opaque source shard。Portal 将每个 source shard 按稳定位置取模切成 4 个公开 part，因此根级 `/catalog-{process|flow}-sitemap.xml` 各固定列出 256 项；唯一规范参数为 `?shard={0..63}&part={0..3}`，确保根文件作用域覆盖四种语言；
 - shard 数字只接受规范化 `0..63`，Portal 按 manifest 数组位置选择 opaque cursor 并原样调用 Database；cursor 不进入 URL、XML、响应或日志；
-- 每个 Database source shard 最多 4,096 个 identity；每个公开 part 最多 1,024 个 identity，并为 zh-CN/en/de/fr 各生成一条 `<url>`，每条均列出四个 reciprocal alternate，最终 UTF-8 XML 必须严格小于 5 MiB；4 个 part 的 union 必须无重复、无遗漏地还原 source shard；
+- 每个 Database source shard 最多 4,096 个 identity；每个公开 part 最多 1,024 个 identity。当上游条目携带可选 `availableLocales` 时，仅为其声明的真实可用语言生成 `<url>`、互指 `<xhtml:link rel="alternate">` 与同簇 `x-default`（数据新增真实 `de`/`fr` 原文时自动恢复，空集合则跳过）；在上游未返回 `availableLocales` 时，默认仅输出 `zh-CN` 与 `en`（`x-default` 指向 `en`），不再将未翻译的 `de`/`fr` 写入目录 sitemap。最终 UTF-8 XML 必须严格小于 5 MiB；4 个 part 的 union 必须无重复、无遗漏地还原 source shard；
 - 最新版本进入 sitemap；命中的历史公开版本通过搜索展开直接发现，其他公开版本仍可在 Versions 页面浏览；
 - 成功响应默认 `no-store`，确保未验证的平台也满足零陈旧；只有 exact deployment 证明 cache key 精确包含规范 `shard` 参数、到期同步 revalidate、错误不缓存且不自动返回 stale 后，才设置 `PORTAL_SITEMAP_CACHE_MODE=shared-300` 并使用 `public, max-age=0, s-maxage=300, must-revalidate`；Vercel 的 `s-maxage` 会后台异步更新，因此当前禁止该模式；缺失参数表示 index，唯一参数只接受规范十进制 `0..63`，其他 query 全部在 Database 调用前返回 `404/no-store`；配置、上游、DTO 或字节门失败返回 `503/no-store`；禁止 query cache-bust、`stale-while-revalidate` 与 `stale-if-error`；
 - robots 不用于保护数据，真正的权限仍在 Database/Edge。

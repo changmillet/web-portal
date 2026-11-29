@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 
 import { DatasetJsonLd } from "@/features/catalog/dataset-json-ld";
-import { localizedText, mapDataset } from "@/features/catalog/map-public-data";
+import {
+  datasetOverviewLocaleSeo,
+  datasetOverviewMetadata,
+} from "@/features/catalog/detail-metadata";
+import { mapDataset } from "@/features/catalog/map-public-data";
 import { OverviewPanel } from "@/features/catalog/overview-panel";
 import { resolvePublicDataset } from "@/features/catalog/resolve-public-dataset";
 import { isPortalLocale } from "@/i18n/routing";
-import { absolutePortalUrl, localizedMetadata } from "@/lib/seo";
+import { absolutePortalUrl } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -13,24 +17,7 @@ export async function generateMetadata({
   const { locale, ref } = await params;
   if (!isPortalLocale(locale)) return {};
   const dataset = await resolvePublicDataset("process", locale, ref);
-  const record = mapDataset(
-    dataset,
-    locale,
-    absolutePortalUrl(`/${locale}/process/${dataset.key.id}@${dataset.key.version}`),
-  );
-  const description =
-    dataset.metadata.kind === "process"
-      ? (localizedText(dataset.metadata.generalComment, locale) ??
-        record.functionalUnit ??
-        record.ref)
-      : record.ref;
-
-  return localizedMetadata({
-    description,
-    locale,
-    path: `process/${record.ref}`,
-    title: record.name,
-  });
+  return datasetOverviewMetadata(dataset, locale);
 }
 
 export default async function ProcessOverviewPage({
@@ -39,14 +26,19 @@ export default async function ProcessOverviewPage({
   const { locale, ref } = await params;
   if (!isPortalLocale(locale)) return null;
   const dataset = await resolvePublicDataset("process", locale, ref);
-  const canonicalUrl = absolutePortalUrl(
-    `/${locale}/process/${dataset.key.id}@${dataset.key.version}`,
-  );
-  const record = mapDataset(dataset, locale, canonicalUrl);
+  const seo = datasetOverviewLocaleSeo(dataset, locale);
+  const pageUrl = absolutePortalUrl(`/${locale}/process/${dataset.key.id}@${dataset.key.version}`);
+  const record = mapDataset(dataset, locale, pageUrl);
 
   return (
     <>
-      <DatasetJsonLd canonicalUrl={canonicalUrl} dataset={dataset} locale={locale} />
+      {seo.emitJsonLd ? (
+        <DatasetJsonLd
+          canonicalUrl={absolutePortalUrl(seo.canonicalPath)}
+          dataset={dataset}
+          locale={locale}
+        />
+      ) : null}
       <OverviewPanel locale={locale} record={record} />
     </>
   );

@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { parseExactDatasetRef } from "@/features/catalog/exact-ref";
+import { encodeExactDatasetRefPath, parseExactDatasetRef } from "@/features/catalog/exact-ref";
 import { mapCompareCandidate, mapLciaPage } from "@/features/catalog/map-public-data";
 import { AddCompareVersion } from "@/features/compare/add-version";
 import { CompareSelectionSeed } from "@/features/compare/selection";
@@ -136,7 +136,7 @@ export default async function ComparePage({
             <li className="flex min-w-0 flex-col gap-2 rounded-xl border p-4" key={candidate.ref}>
               <Link
                 className="font-medium break-words"
-                href={localePath(locale, `process/${encodeURIComponent(candidate.ref)}`)}
+                href={localePath(locale, `process/${encodeExactDatasetRefPath(candidate.ref)}`)}
                 prefetch={false}
               >
                 {candidate.name}

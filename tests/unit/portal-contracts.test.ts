@@ -134,6 +134,25 @@ describe("Portal public DTO contracts", () => {
     expect(
       publicSitemapShardSchema.safeParse({ ...fixture.sitemapShard, items: overflowItems }).success,
     ).toBe(false);
+
+    expect(
+      publicSitemapShardSchema.safeParse({
+        ...fixture.sitemapShard,
+        items: [{ ...fixture.sitemapShard.items[0], availableLocales: ["zh-CN", "en"] }],
+      }).success,
+    ).toBe(true);
+    expect(
+      publicSitemapShardSchema.safeParse({
+        ...fixture.sitemapShard,
+        items: [{ ...fixture.sitemapShard.items[0], availableLocales: ["en", "en"] }],
+      }).success,
+    ).toBe(false);
+    expect(
+      publicSitemapShardSchema.safeParse({
+        ...fixture.sitemapShard,
+        items: [{ ...fixture.sitemapShard.items[0], availableLocales: ["es"] }],
+      }).success,
+    ).toBe(false);
   });
 
   it("fails closed on root and nested property pollution", () => {

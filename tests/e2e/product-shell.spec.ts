@@ -35,6 +35,10 @@ test("serves localized anonymous discovery with persistent theme and SEO alterna
     );
   }
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/zh-CN$/);
+  await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
+    "href",
+    /\/en$/,
+  );
   await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
     "href",
     /\/en$/,
@@ -121,7 +125,10 @@ test("renders public search, exact details, numeric context, versions, and lates
   await page.goto("/en/search?v=1&kind=process&q=electricity");
   await expect(page.getByRole("heading", { name: "Data catalog", level: 1 })).toBeVisible();
   await expect(page.getByText("Electricity, medium voltage", { exact: true })).toBeVisible();
-  await expect(page.locator(`a[href*="${encodeURIComponent(processRef)}"]`).first()).toBeVisible();
+  await expect(page.locator(`a[href="/en/process/${processRef}"]`).first()).toBeVisible();
+  await expect(
+    page.locator(`a[href^="/en/process/"][href*="${encodeURIComponent(processRef)}"]`),
+  ).toHaveCount(0);
   await expect(page.getByText("Reference product", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Electricity", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Functional unit", { exact: true }).first()).toBeVisible();
@@ -137,11 +144,51 @@ test("renders public search, exact details, numeric context, versions, and lates
   await page.goto(`/en/process/${processRef}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Electricity, medium voltage");
   await expect(page.getByText("1 kWh", { exact: true })).toBeVisible();
+  await expect(page.locator(`nav a[href="/en/process/${processRef}"]`)).toBeVisible();
+  await expect(page.locator(`nav a[href="/en/process/${processRef}/exchanges"]`)).toBeVisible();
+  await expect(page.locator('nav a[href*="%40"]')).toHaveCount(0);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    new RegExp(`/en/process/${processRef}$`),
+  );
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    "href",
+    new RegExp(`/en/process/${processRef}$`),
+  );
+  await expect(page.locator('link[rel="alternate"][hreflang="de"]')).toHaveCount(0);
+  await expect(page.locator('link[rel="alternate"][hreflang="fr"]')).toHaveCount(0);
   const datasetJsonLd = await page.locator('script[type="application/ld+json"]').textContent();
   expect(datasetJsonLd).toContain('"@type":"Dataset"');
   const datasetDescription = JSON.parse(datasetJsonLd ?? "{}").description as string;
   expect(Array.from(datasetDescription).length).toBeGreaterThanOrEqual(50);
   expect(Array.from(datasetDescription).length).toBeLessThanOrEqual(5000);
+
+  // D2: untranslated locale remains HTTP 200 for human visitors, consolidates canonical to /en,
+  // omits hreflang, and withholds Dataset JSON-LD.
+  const germanProcessResponse = await page.goto(`/de/process/${processRef}`);
+  expect(germanProcessResponse?.status()).toBe(200);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    new RegExp(`/en/process/${processRef}$`),
+  );
+  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+
+  // C2: detail sub-pages return HTTP 200 with noindex, follow.
+  for (const subPath of [
+    `/en/process/${processRef}/method`,
+    `/en/process/${processRef}/quality`,
+    `/en/process/${processRef}/provenance`,
+    `/en/process/${processRef}/exchanges`,
+    `/en/process/${processRef}/lcia`,
+    `/en/process/${processRef}/versions`,
+    `/en/flow/${flowRef}/versions`,
+  ]) {
+    const subResponse = await request.get(subPath);
+    expect(subResponse.status()).toBe(200);
+    const subHtml = await subResponse.text();
+    expect(subHtml).toMatch(/<meta[^>]+name="robots"[^>]+content="[^"]*noindex[^"]*follow/iu);
+  }
 
   await page.goto(`/en/process/${processRef}/exchanges`);
   await expect(page.getByRole("cell", { name: "1.25 kg" })).toBeVisible();
@@ -176,10 +223,13 @@ test("renders public search, exact details, numeric context, versions, and lates
   await page.goto(`/en/flow/${flowRef}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Carbon dioxide");
   // The flow record has no public comment, so it must publish no Dataset rather than an invalid one,
-  // while the page itself stays a normal indexable page.
+  // while its page meta description uses real structured fields rather than a bare UUID.
   await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en\/flow\//);
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/u);
+  const flowMetaDescription =
+    (await page.locator('meta[name="description"]').getAttribute("content")) ?? "";
+  expect(flowMetaDescription).toContain("CAS 124-38-9");
+  expect(flowMetaDescription).not.toContain(flowId);
 
   const flowVersions = await request.get(`/en/flow/${flowRef}/versions`);
   expect(flowVersions.ok()).toBe(true);
@@ -277,12 +327,12 @@ test("renders Browse in initial HTML and keeps private work surfaces out of the 
   const processShardBody = await processShard.text();
   expect(processShard.ok()).toBe(true);
   expect(processShardBody).toContain("<urlset");
-  expect(processShardBody).toContain("/zh-CN/process/");
   expect(processShardBody).toContain("/en/process/");
-  expect(processShardBody).toContain("/de/process/");
-  expect(processShardBody).toContain("/fr/process/");
-  expect(processShardBody.match(/<url>/gu)).toHaveLength(4);
+  expect(processShardBody).not.toContain("/de/process/");
+  expect(processShardBody).not.toContain("/fr/process/");
+  expect(processShardBody.match(/<url>/gu)).toHaveLength(1);
   expect(processShardBody).toContain('hreflang="en"');
+  expect(processShardBody).toContain('hreflang="x-default"');
   expect(processShardBody).not.toContain("/flow/");
   expect(processShardBody).not.toContain("portal-sitemap-v1-");
   expect(

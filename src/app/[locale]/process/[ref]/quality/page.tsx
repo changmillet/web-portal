@@ -31,6 +31,8 @@ export async function generateMetadata({
       title: t("qualityTitle"),
       versionLabel: t("currentVersion"),
     }),
+    follow: true,
+    index: false,
     locale,
     path: `process/${record.ref}/quality`,
     title: `${t("qualityTitle")} · ${record.name}`,

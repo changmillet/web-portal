@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { isExactDatasetRef } from "@/features/catalog/exact-ref";
+import { encodeExactDatasetRefPath, isExactDatasetRef } from "@/features/catalog/exact-ref";
 import { localePath, type PortalLocale } from "@/i18n/routing";
 import { collectionsStorageKey, maxCollectionImportBytes } from "./storage";
 import {
@@ -630,7 +630,7 @@ export function CollectionsWorkspace({
                 const match = summary?.status === "resolved" ? summary.matches[0] : undefined;
                 const knownKind = member.kind ?? match?.kind;
                 const href = knownKind
-                  ? localePath(locale, `${knownKind}/${encodeURIComponent(member.ref)}`)
+                  ? localePath(locale, `${knownKind}/${encodeExactDatasetRefPath(member.ref)}`)
                   : undefined;
                 return (
                   <CatalogResultRow

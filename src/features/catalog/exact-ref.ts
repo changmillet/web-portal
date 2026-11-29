@@ -20,3 +20,11 @@ export function parseExactDatasetRef(value: string): { id: string; version: stri
     version: value.slice(separator + 1),
   };
 }
+
+/**
+ * Encode an exact dataset reference for URL path segments while keeping the literal `@` separator
+ * intact so internal links match canonical and sitemap URLs without `%40` encoding drift.
+ */
+export function encodeExactDatasetRefPath(value: string): string {
+  return value.split("@").map(encodeURIComponent).join("@");
+}

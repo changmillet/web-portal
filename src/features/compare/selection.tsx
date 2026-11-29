@@ -16,7 +16,7 @@ import {
 
 import { PendingFeedback } from "@/components/shell/navigation-feedback";
 import { Button } from "@/components/ui/button";
-import { isExactDatasetRef } from "@/features/catalog/exact-ref";
+import { encodeExactDatasetRefPath, isExactDatasetRef } from "@/features/catalog/exact-ref";
 import { localePath, type PortalLocale } from "@/i18n/routing";
 
 export type CompareSelectionItem = { ref: string; name: string };
@@ -137,7 +137,7 @@ export function CompareSelectionProvider({
                     <li className="flex items-start justify-between gap-3" key={item.ref}>
                       <Link
                         className="min-w-0 text-sm break-words"
-                        href={localePath(locale, `process/${encodeURIComponent(item.ref)}`)}
+                        href={localePath(locale, `process/${encodeExactDatasetRefPath(item.ref)}`)}
                         prefetch={false}
                       >
                         {item.name}

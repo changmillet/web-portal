@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  encodeExactDatasetRefPath,
   isDatasetUuid,
   isExactDatasetRef,
   parseExactDatasetRef,
@@ -16,6 +17,13 @@ describe("Portal exact references", () => {
       id: historicalUuid,
       version: "01.00.000",
     });
+  });
+
+  it("preserves literal @ while encoding path-unsafe characters in dataset refs", () => {
+    const exactRef = `${historicalUuid}@01.00.000`;
+    expect(encodeExactDatasetRefPath(exactRef)).toBe(exactRef);
+    expect(encodeExactDatasetRefPath(exactRef)).not.toContain("%40");
+    expect(encodeExactDatasetRefPath("a/b?c@01.00.000")).toBe("a%2Fb%3Fc@01.00.000");
   });
 
   it("rejects versions or case that the server contract rejects", () => {

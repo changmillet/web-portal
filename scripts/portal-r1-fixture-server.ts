@@ -263,10 +263,16 @@ function sitemapShardResponse(arguments_: Record<string, unknown>) {
     return undefined;
   }
 
-  const processItem = catalogFixture.sitemapShard.items[0]!;
+  const processItem = {
+    ...catalogFixture.sitemapShard.items[0]!,
+    // Truthfully matches the English-only authored text on catalogFixture.datasetProcess.
+    availableLocales: ["en"],
+  };
   const flowItem = {
     key: catalogFixture.datasetFlow.key,
     modifiedAt: catalogFixture.datasetFlow.modifiedAt,
+    // Truthfully matches the English-only authored text on catalogFixture.datasetFlow.
+    availableLocales: ["en"],
   };
   return {
     ...catalogFixture.sitemapShard,

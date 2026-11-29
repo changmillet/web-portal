@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { locales } from "@/i18n/routing";
+
 import type {
   CasExample as DatabaseCatalogCasExample,
   ClassificationExample as DatabaseCatalogClassificationExample,
@@ -432,6 +434,11 @@ export const publicVersionPageSchema = z.strictObject({
 export const publicSitemapItemSchema = z.strictObject({
   key: publicDatasetKeySchema,
   modifiedAt: portalDateTimeSchema,
+  availableLocales: z
+    .array(z.enum(locales))
+    .max(locales.length)
+    .refine((values) => new Set(values).size === values.length, "availableLocales must be unique")
+    .optional(),
 });
 
 export const publicSitemapPageSchema = z.strictObject({

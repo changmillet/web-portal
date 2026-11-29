@@ -8,6 +8,7 @@ import type { DatasetDetailViewModel } from "@/features/catalog/view-model";
 import { localePath, type PortalLocale } from "@/i18n/routing";
 
 import { CitationDialog } from "./citation-dialog";
+import { encodeExactDatasetRefPath } from "./exact-ref";
 import { NavigationLink } from "@/components/shell/navigation-link";
 import { DatasetVersionTag, PublicContentTag } from "./dataset-tags";
 import styles from "./detail.module.css";
@@ -28,7 +29,7 @@ export async function DetailHeader({ kind, locale, record, refValue }: DetailHea
     getTranslations({ locale, namespace: "Common" }),
     getTranslations({ locale, namespace: "CatalogReference" }),
   ]);
-  const basePath = `${kind}/${encodeURIComponent(refValue)}`;
+  const basePath = `${kind}/${encodeExactDatasetRefPath(refValue)}`;
   const navigationItems =
     kind === "process"
       ? [

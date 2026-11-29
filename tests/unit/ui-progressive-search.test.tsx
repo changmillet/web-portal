@@ -214,7 +214,7 @@ describe("progressive, version-aware discovery", () => {
     await user.keyboard("{Enter}");
     expect(screen.getByRole("link", { name: "Version 00.99.999" })).toHaveAttribute(
       "href",
-      "/en/process/11111111-1111-1111-1111-111111111111%4000.99.999",
+      "/en/process/11111111-1111-1111-1111-111111111111@00.99.999",
     );
     expect(screen.getByRole("checkbox", { name: /00.99.999/ })).toHaveAttribute(
       "value",

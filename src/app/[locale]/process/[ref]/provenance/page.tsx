@@ -32,6 +32,8 @@ export async function generateMetadata({
       title: t("provenanceTitle"),
       versionLabel: t("currentVersion"),
     }),
+    follow: true,
+    index: false,
     locale,
     path: `process/${record.ref}/provenance`,
     title: `${t("provenanceTitle")} · ${record.name}`,

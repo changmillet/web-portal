@@ -451,7 +451,18 @@
     "searchHelp": "Using description search",
     "searchHelpBody": "Describe the product, geography, period and technology you need. Keyword results appear first, followed by an update when description matches are ready. Matches refer to existing catalog datasets; review their details to assess suitability.",
     "selectionHelp": "Saving and comparing versions",
-    "selectionHelpBody": "Save process and flow versions, add notes and share your selection. Compare 2–4 process versions to review their scope and methods, and consider system boundaries and study goals before use."
+    "selectionHelpBody": "Save process and flow versions, add notes and share your selection. Compare 2–4 process versions to review their scope and methods, and consider system boundaries and study goals before use.",
+    "deepDocs": "Full database and methodology documentation",
+    "deepDocsBody": "This page summarizes reading and selection rules for the public catalog. For full details on the data production and review pipeline, platform modeling and allocation conventions, regional supply linking, generated artifacts, versions, licensing, citation templates, and cross-database interoperability, visit the Database & Methodology section in the documentation site.",
+    "deepDocsHub": "Open the full Database & Methodology section",
+    "deepDocsOverview": "Database Overview",
+    "deepDocsProduction": "Data Production & Release Pipeline",
+    "deepDocsModeling": "Platform Modeling & Calculation Conventions",
+    "deepDocsSupplyMarkets": "Supply Linking & Market Mechanism",
+    "deepDocsGeneratedData": "Generated Data & Release Artifacts",
+    "deepDocsVersionsCitation": "Versions, Licensing & Citation",
+    "deepDocsComparison": "Cross-Database Comparison & Interoperability",
+    "deepDocsGlossary": "Core Terminology & Glossary"
   },
   "CatalogReference": {
     "catalog": "Data catalog",
@@ -731,6 +742,7 @@
     "versionTitle": "Versions and citations",
     "versionBody": "Keep the dataset name, exact version and link used in your study. Before comparing results, also check that units, methods and system boundaries are compatible.",
     "guideAction": "Read the data usage guide",
+    "databaseDocsAction": "Read Database & Methodology docs",
     "methodologyAction": "About the data",
     "accessTitle": "Data access and licensing",
     "accessBody": "Browse the catalog without signing in. Before obtaining complete data, check the record and provider’s license for download options and reuse conditions.",

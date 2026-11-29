@@ -451,7 +451,18 @@
     "searchHelp": "如何按需求描述搜索",
     "searchHelpBody": "描述需要的产品、地区、时间和技术。检索会先展示关键词结果，完成需求匹配后提示更新；匹配的是目录中已有的数据集，是否适用仍需结合详情判断。",
     "selectionHelp": "保存与对比版本",
-    "selectionHelpBody": "保存过程与流数据集版本、添加备注并分享所选数据。选择 2–4 个过程版本比较范围与方法，使用前结合系统边界和研究目标判断。"
+    "selectionHelpBody": "保存过程与流数据集版本、添加备注并分享所选数据。选择 2–4 个过程版本比较范围与方法，使用前结合系统边界和研究目标判断。",
+    "deepDocs": "完整数据库与方法文档",
+    "deepDocsBody": "本页概述公开目录中的阅读与选用规则。如需完整了解数据生产与审核流水线、建模与分配计算约定、区域供应连接机制、生成制品、版本许可与引用模板，以及跨库格式互通说明，请查阅文档站的“数据库与方法”栏目。",
+    "deepDocsHub": "打开“数据库与方法”完整栏目",
+    "deepDocsOverview": "数据库总览",
+    "deepDocsProduction": "数据生产与发布流水线",
+    "deepDocsModeling": "平台建模与计算约定",
+    "deepDocsSupplyMarkets": "供应连接与市场机制",
+    "deepDocsGeneratedData": "生成数据与发布制品",
+    "deepDocsVersionsCitation": "版本、许可与引用",
+    "deepDocsComparison": "跨库比较与格式互通",
+    "deepDocsGlossary": "核心术语与概念对照"
   },
   "CatalogReference": {
     "catalog": "数据目录",
@@ -731,6 +742,7 @@
     "versionTitle": "版本与引用",
     "versionBody": "保留所用数据集的名称、精确版本和链接。比较结果前，还需核对单位、方法及系统边界是否一致。",
     "guideAction": "阅读数据使用指南",
+    "databaseDocsAction": "阅读数据库与方法文档",
     "methodologyAction": "阅读数据说明",
     "accessTitle": "获取数据与使用许可",
     "accessBody": "目录无需登录即可查阅。获取完整数据前，请查看相应记录和提供方的许可，确认下载方式与再使用条件。",

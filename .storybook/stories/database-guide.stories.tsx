@@ -83,6 +83,10 @@ const meta = {
         "href",
         publicResources(locale).dataGuide,
       );
+      await expect(canvas.getByRole("link", { name: labels.databaseDocsAction })).toHaveAttribute(
+        "href",
+        publicResources(locale).databaseDocs,
+      );
       await expect(canvas.getByRole("link", { name: labels.distributionAction })).toHaveAttribute(
         "href",
         "https://lcdn.tiangong.earth/",

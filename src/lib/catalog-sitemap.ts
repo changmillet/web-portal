@@ -147,10 +147,7 @@ function localizedDatasetUrl(
   locale: PortalLocale,
   item: PublicSitemapItem,
 ): string {
-  return absoluteUrl(
-    origin,
-    localePath(locale, `${item.key.kind}/${item.key.id}@${item.key.version}`),
-  );
+  return absoluteUrl(origin, localePath(locale, `${item.key.kind}/${item.key.id}`));
 }
 
 export function assertCatalogSitemapXmlWithinLimit(xml: string): string {

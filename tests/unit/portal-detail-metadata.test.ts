@@ -147,28 +147,29 @@ describe("detail route metadata integration", () => {
   ] as const;
 
   for (const [kind, tab, generate] of pages) {
-    it(`describes ${kind}/${tab} as noindex,follow while preserving canonical and alternates`, async () => {
+    it(`describes ${kind}/${tab} as noindex,follow on both unversioned and exact-version routes`, async () => {
       for (const locale of locales) {
         const record = dataset(kind);
-        const ref = `${record.key.id}@${record.key.version}`;
-        const page = await generate({
-          params: Promise.resolve({ locale, ref }),
-          searchParams: Promise.resolve({}),
-        });
+        for (const ref of [record.key.id, `${record.key.id}@${record.key.version}`]) {
+          const page = await generate({
+            params: Promise.resolve({ locale, ref }),
+            searchParams: Promise.resolve({}),
+          });
 
-        expect(page.description).toContain(dictionaries[locale].Detail.currentVersion);
-        expect(page.description).toContain(record.key.version);
-        expect(page.description).not.toContain(record.key.id);
-        expect(page.openGraph?.description).toBe(page.description);
-        expect(page.alternates?.canonical).toBe(`/${locale}/${kind}/${ref}/${tab}`);
-        expect(page.alternates?.languages).toEqual({
-          "zh-CN": `/zh-CN/${kind}/${ref}/${tab}`,
-          en: `/en/${kind}/${ref}/${tab}`,
-          de: `/de/${kind}/${ref}/${tab}`,
-          fr: `/fr/${kind}/${ref}/${tab}`,
-          "x-default": `/en/${kind}/${ref}/${tab}`,
-        });
-        expect(page.robots).toEqual({ index: false, follow: true });
+          expect(page.description).toContain(dictionaries[locale].Detail.currentVersion);
+          expect(page.description).toContain(record.key.version);
+          expect(page.description).not.toContain(record.key.id);
+          expect(page.openGraph?.description).toBe(page.description);
+          expect(page.alternates?.canonical).toBe(`/${locale}/${kind}/${ref}/${tab}`);
+          expect(page.alternates?.languages).toEqual({
+            "zh-CN": `/zh-CN/${kind}/${ref}/${tab}`,
+            en: `/en/${kind}/${ref}/${tab}`,
+            de: `/de/${kind}/${ref}/${tab}`,
+            fr: `/fr/${kind}/${ref}/${tab}`,
+            "x-default": `/en/${kind}/${ref}/${tab}`,
+          });
+          expect(page.robots).toEqual({ index: false, follow: true });
+        }
       }
     });
   }
@@ -248,13 +249,13 @@ describe("strict native dataset locale detection (D2 + C1)", () => {
   });
 });
 
-describe("overview detail language truthfulness (D2 + C1)", () => {
+describe("overview detail canonical consolidation and language truthfulness (D1 + D2 + C1)", () => {
   beforeEach(() => {
     vi.stubEnv("PORTAL_PUBLIC_INDEXING", "enabled");
     vi.stubEnv("SITE_URL", "https://portal.example");
   });
 
-  it("consolidates untranslated de/fr to /en without noindex on bilingual zh-CN+en datasets (D2)", async () => {
+  it("consolidates untranslated de/fr and versioned URLs to unversioned canonicals on bilingual zh-CN+en datasets (D1 + D2)", async () => {
     const record = dataset("process");
     record.metadata.names = [
       { language: "zh-CN", value: "中压电力" },
@@ -265,104 +266,150 @@ describe("overview detail language truthfulness (D2 + C1)", () => {
       { language: "en", value: "Medium-voltage electricity supply from the public grid mix." },
     ];
     resolveDataset.mockResolvedValue(record);
-    const ref = `${record.key.id}@${record.key.version}`;
+    const id = record.key.id;
+    const versionedRef = `${record.key.id}@${record.key.version}`;
 
     const zhPage = await processOverview({
-      params: Promise.resolve({ locale: "zh-CN", ref }),
+      params: Promise.resolve({ locale: "zh-CN", ref: id }),
       searchParams: Promise.resolve({}),
     });
     const enPage = await processOverview({
-      params: Promise.resolve({ locale: "en", ref }),
+      params: Promise.resolve({ locale: "en", ref: id }),
       searchParams: Promise.resolve({}),
     });
     const dePage = await processOverview({
-      params: Promise.resolve({ locale: "de", ref }),
+      params: Promise.resolve({ locale: "de", ref: id }),
       searchParams: Promise.resolve({}),
     });
     const frPage = await processOverview({
-      params: Promise.resolve({ locale: "fr", ref }),
+      params: Promise.resolve({ locale: "fr", ref: id }),
       searchParams: Promise.resolve({}),
     });
 
     const expectedCluster = {
-      "zh-CN": `/zh-CN/process/${ref}`,
-      en: `/en/process/${ref}`,
-      "x-default": `/en/process/${ref}`,
+      "zh-CN": `/zh-CN/process/${id}`,
+      en: `/en/process/${id}`,
+      "x-default": `/en/process/${id}`,
     };
     expect(zhPage.robots).toEqual({ index: true, follow: true });
-    expect(zhPage.alternates?.canonical).toBe(`/zh-CN/process/${ref}`);
+    expect(zhPage.alternates?.canonical).toBe(`/zh-CN/process/${id}`);
     expect(zhPage.alternates?.languages).toEqual(expectedCluster);
 
     expect(enPage.robots).toEqual({ index: true, follow: true });
-    expect(enPage.alternates?.canonical).toBe(`/en/process/${ref}`);
+    expect(enPage.alternates?.canonical).toBe(`/en/process/${id}`);
     expect(enPage.alternates?.languages).toEqual(expectedCluster);
 
-    // D2: keep indexable (no noindex conflict with cross-locale canonical), point canonical to /en,
-    // and omit hreflang so untranslated locales never leak into the reciprocal cluster.
+    // D2: keep indexable (no noindex conflict with cross-locale canonical), point canonical to
+    // unversioned /en, and omit hreflang so untranslated locales never leak into the cluster.
     for (const untranslated of [dePage, frPage]) {
       expect(untranslated.robots).toEqual({ index: true, follow: true });
-      expect(untranslated.alternates?.canonical).toBe(`/en/process/${ref}`);
+      expect(untranslated.alternates?.canonical).toBe(`/en/process/${id}`);
       expect(untranslated.alternates?.languages).toBeUndefined();
     }
+
+    // D1: exact-version pages stay HTTP 200 & indexable (no noindex), consolidate canonical
+    // directly to the unversioned URL, and omit hreflang on the non-canonical versioned URL.
+    const zhVersioned = await processOverview({
+      params: Promise.resolve({ locale: "zh-CN", ref: versionedRef }),
+      searchParams: Promise.resolve({}),
+    });
+    const enVersioned = await processOverview({
+      params: Promise.resolve({ locale: "en", ref: versionedRef }),
+      searchParams: Promise.resolve({}),
+    });
+    const deVersioned = await processOverview({
+      params: Promise.resolve({ locale: "de", ref: versionedRef }),
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(zhVersioned.robots).toEqual({ index: true, follow: true });
+    expect(zhVersioned.alternates?.canonical).toBe(`/zh-CN/process/${id}`);
+    expect(zhVersioned.alternates?.languages).toBeUndefined();
+
+    expect(enVersioned.robots).toEqual({ index: true, follow: true });
+    expect(enVersioned.alternates?.canonical).toBe(`/en/process/${id}`);
+    expect(enVersioned.alternates?.languages).toBeUndefined();
+
+    expect(deVersioned.robots).toEqual({ index: true, follow: true });
+    expect(deVersioned.alternates?.canonical).toBe(`/en/process/${id}`);
+    expect(deVersioned.alternates?.languages).toBeUndefined();
+
     expect(datasetOverviewLocaleSeo(record, "zh-CN").emitJsonLd).toBe(true);
     expect(datasetOverviewLocaleSeo(record, "en").emitJsonLd).toBe(true);
+    expect(datasetOverviewLocaleSeo(record, "en", { isVersionedRoute: true }).emitJsonLd).toBe(
+      true,
+    );
     expect(datasetOverviewLocaleSeo(record, "de").emitJsonLd).toBe(false);
     expect(datasetOverviewLocaleSeo(record, "fr").emitJsonLd).toBe(false);
+    expect(datasetOverviewLocaleSeo(record, "de", { isVersionedRoute: true }).emitJsonLd).toBe(
+      false,
+    );
   });
 
-  it("applies C1 interim on zh-CN-only datasets: never canonicalizes en/de/fr to zh-CN", async () => {
+  it("applies C1 interim on zh-CN-only datasets for both unversioned and versioned routes: never canonicalizes en/de/fr to zh-CN", async () => {
     const record = dataset("flow");
     record.metadata.names = [{ language: "zh-CN", value: "二氧化碳" }];
     record.metadata.generalComment = [];
     resolveDataset.mockResolvedValue(record);
-    const ref = `${record.key.id}@${record.key.version}`;
+    const id = record.key.id;
+    const versionedRef = `${record.key.id}@${record.key.version}`;
 
     const zhPage = await flowOverview({
-      params: Promise.resolve({ locale: "zh-CN", ref }),
+      params: Promise.resolve({ locale: "zh-CN", ref: id }),
       searchParams: Promise.resolve({}),
     });
     expect(zhPage.robots).toEqual({ index: true, follow: true });
-    expect(zhPage.alternates?.canonical).toBe(`/zh-CN/flow/${ref}`);
+    expect(zhPage.alternates?.canonical).toBe(`/zh-CN/flow/${id}`);
     expect(zhPage.alternates?.languages).toEqual({
-      "zh-CN": `/zh-CN/flow/${ref}`,
-      "x-default": `/zh-CN/flow/${ref}`,
+      "zh-CN": `/zh-CN/flow/${id}`,
+      "x-default": `/zh-CN/flow/${id}`,
     });
     expect(datasetOverviewLocaleSeo(record, "zh-CN").emitJsonLd).toBe(true);
 
+    const zhVersioned = await flowOverview({
+      params: Promise.resolve({ locale: "zh-CN", ref: versionedRef }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(zhVersioned.robots).toEqual({ index: true, follow: true });
+    expect(zhVersioned.alternates?.canonical).toBe(`/zh-CN/flow/${id}`);
+    expect(zhVersioned.alternates?.languages).toBeUndefined();
+
     for (const locale of ["en", "de", "fr"] as const) {
-      const page = await flowOverview({
-        params: Promise.resolve({ locale, ref }),
-        searchParams: Promise.resolve({}),
-      });
-      expect(page.robots).toEqual({ index: false, follow: true });
-      expect(page.alternates?.canonical).toBe(`/${locale}/flow/${ref}`);
-      expect(page.alternates?.languages).toBeUndefined();
+      for (const ref of [id, versionedRef]) {
+        const page = await flowOverview({
+          params: Promise.resolve({ locale, ref }),
+          searchParams: Promise.resolve({}),
+        });
+        expect(page.robots).toEqual({ index: false, follow: true });
+        expect(page.alternates?.canonical).toBe(`/${locale}/flow/${id}`);
+        expect(page.alternates?.languages).toBeUndefined();
+      }
       expect(datasetOverviewLocaleSeo(record, locale).emitJsonLd).toBe(false);
     }
   });
 
-  it("canonicalizes zh-CN/de/fr to /en on en-only datasets and restores all 4 locales when translated", async () => {
+  it("canonicalizes zh-CN/de/fr to unversioned /en on en-only datasets and restores all 4 locales when translated", async () => {
     const enOnly = dataset("process");
     resolveDataset.mockResolvedValue(enOnly);
-    const ref = `${enOnly.key.id}@${enOnly.key.version}`;
+    const id = enOnly.key.id;
 
     const enPage = await processOverview({
-      params: Promise.resolve({ locale: "en", ref }),
+      params: Promise.resolve({ locale: "en", ref: id }),
       searchParams: Promise.resolve({}),
     });
-    expect(enPage.alternates?.canonical).toBe(`/en/process/${ref}`);
+    expect(enPage.alternates?.canonical).toBe(`/en/process/${id}`);
     expect(enPage.alternates?.languages).toEqual({
-      en: `/en/process/${ref}`,
-      "x-default": `/en/process/${ref}`,
+      en: `/en/process/${id}`,
+      "x-default": `/en/process/${id}`,
     });
 
     for (const locale of ["zh-CN", "de", "fr"] as const) {
       const page = await processOverview({
-        params: Promise.resolve({ locale, ref }),
+        params: Promise.resolve({ locale, ref: id }),
         searchParams: Promise.resolve({}),
       });
       expect(page.robots).toEqual({ index: true, follow: true });
-      expect(page.alternates?.canonical).toBe(`/en/process/${ref}`);
+      expect(page.alternates?.canonical).toBe(`/en/process/${id}`);
       expect(page.alternates?.languages).toBeUndefined();
     }
 
@@ -374,17 +421,17 @@ describe("overview detail language truthfulness (D2 + C1)", () => {
     resolveDataset.mockResolvedValue(fourLocale);
     for (const locale of locales) {
       const page = await processOverview({
-        params: Promise.resolve({ locale, ref }),
+        params: Promise.resolve({ locale, ref: id }),
         searchParams: Promise.resolve({}),
       });
       expect(page.robots).toEqual({ index: true, follow: true });
-      expect(page.alternates?.canonical).toBe(`/${locale}/process/${ref}`);
+      expect(page.alternates?.canonical).toBe(`/${locale}/process/${id}`);
       expect(page.alternates?.languages).toEqual({
-        "zh-CN": `/zh-CN/process/${ref}`,
-        en: `/en/process/${ref}`,
-        de: `/de/process/${ref}`,
-        fr: `/fr/process/${ref}`,
-        "x-default": `/en/process/${ref}`,
+        "zh-CN": `/zh-CN/process/${id}`,
+        en: `/en/process/${id}`,
+        de: `/de/process/${id}`,
+        fr: `/fr/process/${id}`,
+        "x-default": `/en/process/${id}`,
       });
     }
   });
@@ -394,15 +441,15 @@ describe("overview detail language truthfulness (D2 + C1)", () => {
     record.metadata.names = [{ language: "und", value: "Neutral" }];
     record.metadata.generalComment = [];
     resolveDataset.mockResolvedValue(record);
-    const ref = `${record.key.id}@${record.key.version}`;
+    const id = record.key.id;
 
     for (const locale of locales) {
       const page = await processOverview({
-        params: Promise.resolve({ locale, ref }),
+        params: Promise.resolve({ locale, ref: id }),
         searchParams: Promise.resolve({}),
       });
       expect(page.robots).toEqual({ index: false, follow: true });
-      expect(page.alternates?.canonical).toBe(`/${locale}/process/${ref}`);
+      expect(page.alternates?.canonical).toBe(`/${locale}/process/${id}`);
       expect(page.alternates?.languages).toBeUndefined();
     }
 
@@ -410,7 +457,7 @@ describe("overview detail language truthfulness (D2 + C1)", () => {
     const translated = dataset("process");
     resolveDataset.mockResolvedValue(translated);
     const gated = await processOverview({
-      params: Promise.resolve({ locale: "en", ref }),
+      params: Promise.resolve({ locale: "en", ref: id }),
       searchParams: Promise.resolve({}),
     });
     expect(gated.robots).toEqual({ index: false, follow: true });

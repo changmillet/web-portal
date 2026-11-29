@@ -34,6 +34,7 @@ export type CatalogResultViewModel = {
 };
 
 export type DatasetDetailViewModel = CatalogResultViewModel & {
+  version?: string;
   casNumber?: string;
   classifications?: string;
   flowType?: string;

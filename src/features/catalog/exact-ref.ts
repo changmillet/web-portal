@@ -28,3 +28,26 @@ export function parseExactDatasetRef(value: string): { id: string; version: stri
 export function encodeExactDatasetRefPath(value: string): string {
   return value.split("@").map(encodeURIComponent).join("@");
 }
+
+/**
+ * Return whether a route `[ref]` parameter requested a bare unversioned UUID rather than an exact
+ * `uuid@version` reference.
+ */
+export function isUnversionedDatasetRouteRef(routeReference: string): boolean {
+  try {
+    return isDatasetUuid(decodeURIComponent(routeReference));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Normalize a validated dataset route `[ref]` segment while preserving whether the visitor
+ * navigated to the unversioned latest URL (`{uuid}`) or a pinned exact version (`{uuid}@{version}`).
+ */
+export function normalizedDatasetRouteRef(
+  key: { id: string; version: string },
+  routeReference: string,
+): string {
+  return isUnversionedDatasetRouteRef(routeReference) ? key.id : `${key.id}@${key.version}`;
+}

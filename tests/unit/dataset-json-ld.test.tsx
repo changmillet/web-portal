@@ -123,6 +123,21 @@ describe("Dataset eligibility", () => {
     });
   });
 
+  it("publishes the unversioned canonical URL while retaining exact version and identifier", () => {
+    const unversionedUrl = `https://portal.example/en/process/${processDataset.key.id}`;
+    const markup = renderToStaticMarkup(
+      <DatasetJsonLd canonicalUrl={unversionedUrl} dataset={processDataset} locale="en" />,
+    );
+    const match = /<script type="application\/ld\+json">([\s\S]*)<\/script>/u.exec(markup);
+    if (!match?.[1]) throw new Error("DatasetJsonLd did not render a JSON-LD script");
+    expect(JSON.parse(match[1])).toMatchObject({
+      "@type": "Dataset",
+      url: unversionedUrl,
+      version: processDataset.key.version,
+      identifier: `${processDataset.key.id}@${processDataset.key.version}`,
+    });
+  });
+
   it("reports a missing description instead of emitting an invalid Dataset", () => {
     expect(datasetJsonLdEligibility(flowDataset, "en")).toEqual({
       eligible: false,

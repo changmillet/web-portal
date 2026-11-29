@@ -1,4 +1,5 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import messages from "@/i18n/messages/en.json";
@@ -9,6 +10,14 @@ import { locales } from "@/i18n/routing";
 import fixture from "../fixtures/portal/catalog-v1.json";
 import { publicDatasetEnvelopeSchema } from "@/server/contracts/portal";
 import { mapDataset } from "@/features/catalog/map-public-data";
+
+const routePathname = vi.hoisted(() => ({
+  value: "/en/process/11111111-1111-1111-1111-111111111111",
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => routePathname.value,
+  useRouter: () => ({ push: vi.fn<() => void>() }),
+}));
 
 vi.mock("next-intl/server", () => ({
   getTranslations:
@@ -24,8 +33,10 @@ vi.mock("next-intl/server", () => ({
     },
 }));
 
+import { DetailHeader } from "@/features/catalog/detail-header";
 import { OverviewPanel } from "@/features/catalog/overview-panel";
 import { AvailabilityBadges } from "@/features/catalog/availability-badges";
+import { CompareSelectionProvider } from "@/features/compare/selection";
 
 afterEach(cleanup);
 
@@ -143,5 +154,58 @@ describe("truthful public attribution and license declarations", () => {
       "href",
       "https://example.com/license",
     );
+  });
+});
+
+describe("DetailHeader on unversioned canonical routes (D1)", () => {
+  it("shows the exact version badge, keeps unversioned tab navigation, and preserves exact versioned citations", async () => {
+    const dataset = publicDatasetEnvelopeSchema.parse(fixture.datasetProcess);
+    const exactRef = `${dataset.key.id}@${dataset.key.version}`;
+    const citationUrl = `https://www.tiangong.earth/en/process/${exactRef}`;
+    const record = mapDataset(dataset, "en", citationUrl);
+    routePathname.value = `/en/process/${dataset.key.id}`;
+
+    const header = await DetailHeader({
+      kind: "process",
+      locale: "en",
+      record,
+      refValue: dataset.key.id,
+    });
+
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <CompareSelectionProvider
+          locale="en"
+          labels={{
+            count: "Selected",
+            clear: "Clear",
+            remove: "Remove",
+            continue: "Continue",
+            selectedItems: "Selected items",
+            compare: "Compare",
+            hint: "Hint",
+            limit: "Limit",
+          }}
+        >
+          {header}
+        </CompareSelectionProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText(`v${dataset.key.version}`)).toBeVisible();
+    expect(screen.queryByText(`v${dataset.key.id}`)).not.toBeInTheDocument();
+
+    const overviewLink = screen.getByRole("link", { name: messages.Detail.overview });
+    expect(overviewLink).toHaveAttribute("href", `/en/process/${dataset.key.id}`);
+    expect(overviewLink).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: messages.Detail.exchanges })).toHaveAttribute(
+      "href",
+      `/en/process/${dataset.key.id}/exchanges`,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: messages.Detail.citation }));
+    const dialog = screen.getByRole("dialog", { name: messages.Detail.citation });
+    expect(within(dialog).getByText(exactRef)).toBeVisible();
+    expect(dialog.textContent).toContain(citationUrl);
   });
 });

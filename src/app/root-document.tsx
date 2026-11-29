@@ -13,6 +13,9 @@ import { themeInitIntegrity } from "./theme-integrity.generated";
 export const portalMetadata: Metadata = {
   metadataBase: publicSiteUrl(),
   ...siteVerificationMetadata(),
+  other: {
+    "applicable-device": "pc,mobile",
+  },
   title: {
     default: brandConfig.site === "atlas" ? "Atlas — 生命周期数据" : "天工 LCA 数据门户",
     template: brandConfig.site === "atlas" ? "%s · Atlas" : "%s · 天工 LCA",
@@ -33,7 +36,7 @@ export const portalMetadata: Metadata = {
         width: brandConfig.socialWidth,
       },
     ],
-    siteName: brandConfig.site === "atlas" ? "Atlas" : "天工 LCA 数据门户",
+    siteName: brandConfig.alt["zh-CN"],
     title: brandConfig.site === "atlas" ? "Atlas — 生命周期数据" : "天工 LCA 数据门户",
     type: "website",
   },

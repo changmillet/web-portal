@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import { DatabaseGuide } from "@/features/catalog/database-guide";
 import { isPortalLocale } from "@/i18n/routing";
-import { localizedMetadata } from "@/lib/seo";
+import { databaseGuideJsonLd, localizedMetadata } from "@/lib/seo";
 import type { PublicCatalogSummary } from "@/server/contracts/portal";
 import { getPublicCatalogSummary } from "@/server/data/catalog";
 import { PortalDataError } from "@/server/data/supabase-rpc";
@@ -39,13 +39,36 @@ export default async function DatabasePage({ params }: PageProps<"/[locale]/lca-
   } catch (error) {
     if (!(error instanceof PortalDataError)) throw error;
   }
+  const jsonLd = databaseGuideJsonLd({
+    locale,
+    title: messages.DatabaseGuide.title,
+    description: messages.DatabaseGuide.description,
+    homeLabel: messages.Common.home,
+    exampleLabels: {
+      geography: messages.DatabaseGuide.exampleGeographyLabel,
+      year: messages.DatabaseGuide.exampleYearLabel,
+      unit: messages.DatabaseGuide.exampleUnitLabel,
+      source: messages.DatabaseGuide.exampleSourceLabel,
+      access: messages.DatabaseGuide.exampleAccessLabel,
+      accessValue: messages.DatabaseGuide.exampleAccessValue,
+    },
+    site: brandConfig.site,
+  });
   return (
-    <DatabaseGuide
-      site={brandConfig.site}
-      locale={locale}
-      labels={messages.DatabaseGuide}
-      common={messages.Common}
-      summary={summary}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replaceAll("<", "\\u003c"),
+        }}
+      />
+      <DatabaseGuide
+        site={brandConfig.site}
+        locale={locale}
+        labels={messages.DatabaseGuide}
+        common={messages.Common}
+        summary={summary}
+      />
+    </>
   );
 }

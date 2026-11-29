@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 
+import {
+  localizedExampleField,
+  tiangongRepresentativeProcessExamples,
+} from "@/features/catalog/database-guide-examples";
+import { formatGeographyCode } from "@/i18n/geography";
 import { BROWSER_FALLBACK_LOCALE } from "@/i18n/preference";
 import { localePath, locales, type PortalLocale } from "@/i18n/routing";
 import { brandConfig } from "@/server/brand";
+import type { SiteId } from "@/sites/config";
 
 const openGraphLocales: Record<PortalLocale, string> = {
   "zh-CN": "zh_CN",
@@ -148,10 +154,19 @@ export function absolutePortalUrl(path: string): string {
   return new URL(path, publicSiteUrl()).toString();
 }
 
+export const tiangongOrganizationSameAs = [
+  "https://github.com/tiangong-lca",
+  "https://prism.tiangong.earth/",
+  "https://docs.tiangong.earth/",
+  "https://tidas.tiangong.earth/",
+  "https://pcr.tiangong.earth/",
+  "https://lcdn.tiangong.earth/",
+] as const;
+
 /** Site identity does not imply authorship, review or licensing of individual datasets. */
-export function portalWebsiteJsonLd() {
+export function portalWebsiteJsonLd(site: SiteId = brandConfig.site) {
   const origin = publicSiteUrl().origin;
-  if (brandConfig.site === "atlas")
+  if (site === "atlas")
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -173,6 +188,7 @@ export function portalWebsiteJsonLd() {
         name: "TianGong Initiative",
         alternateName: "天工计划",
         url: origin,
+        sameAs: [...tiangongOrganizationSameAs],
       },
       {
         "@type": "WebSite",
@@ -184,5 +200,114 @@ export function portalWebsiteJsonLd() {
         publisher: { "@id": `${origin}/#organization` },
       },
     ],
+  };
+}
+
+export type DatabaseGuideExampleLabels = {
+  geography: string;
+  year: string;
+  unit: string;
+  source: string;
+  access: string;
+  accessValue: string;
+};
+
+type DatabaseGuideJsonLdInput = {
+  locale: PortalLocale;
+  title: string;
+  description: string;
+  homeLabel: string;
+  exampleLabels: DatabaseGuideExampleLabels;
+  site?: SiteId;
+};
+
+/**
+ * Structured data for `/[locale]/lca-database`: breadcrumbs, webpage identity, and (on TianGong
+ * only) references to the three visibly rendered representative public process datasets.
+ */
+export function databaseGuideJsonLd({
+  locale,
+  title,
+  description,
+  homeLabel,
+  exampleLabels,
+  site = brandConfig.site,
+}: DatabaseGuideJsonLdInput) {
+  const origin = publicSiteUrl().origin;
+  const homeUrl = absolutePortalUrl(localePath(locale));
+  const pageUrl = absolutePortalUrl(localePath(locale, "lca-database"));
+  const breadcrumbId = `${pageUrl}#breadcrumb`;
+  const separator = locale === "zh-CN" ? "；" : "; ";
+  const colon = locale === "zh-CN" ? "：" : locale === "fr" ? " : " : ": ";
+
+  const mentions =
+    site === "atlas"
+      ? undefined
+      : tiangongRepresentativeProcessExamples.map((example) => {
+          const name = localizedExampleField(example.title, locale);
+          const geography =
+            formatGeographyCode(example.geographyCode, locale) ?? example.geographyCode;
+          const source = localizedExampleField(example.source, locale);
+          const datasetDescription = [
+            name,
+            `${exampleLabels.geography}${colon}${geography}`,
+            `${exampleLabels.year}${colon}${example.referenceYear}`,
+            `${exampleLabels.unit}${colon}${example.functionalUnit}`,
+            `${exampleLabels.source}${colon}${source}`,
+            `${exampleLabels.access}${colon}${exampleLabels.accessValue}`,
+          ].join(separator);
+
+          return {
+            "@type": "Dataset",
+            name,
+            description: datasetDescription,
+            url: absolutePortalUrl(localePath(locale, `process/${example.id}`)),
+            identifier: `${example.id}@${example.version}`,
+            version: example.version,
+            isAccessibleForFree: true,
+            spatialCoverage: geography,
+            temporalCoverage: example.referenceYear,
+          };
+        });
+
+  const breadcrumb = {
+    "@type": "BreadcrumbList" as const,
+    "@id": breadcrumbId,
+    itemListElement: [
+      {
+        "@type": "ListItem" as const,
+        position: 1,
+        name: homeLabel,
+        item: homeUrl,
+      },
+      {
+        "@type": "ListItem" as const,
+        position: 2,
+        name: title,
+        item: pageUrl,
+      },
+    ],
+  };
+
+  const webpage = {
+    "@type": "WebPage" as const,
+    "@id": `${pageUrl}#webpage`,
+    url: pageUrl,
+    name: title,
+    description,
+    inLanguage: locale,
+    isPartOf: { "@id": `${origin}/#website` },
+    breadcrumb: { "@id": breadcrumbId },
+    ...(site === "atlas"
+      ? {}
+      : {
+          publisher: { "@id": `${origin}/#organization` },
+          mentions,
+        }),
+  };
+
+  return {
+    "@context": "https://schema.org" as const,
+    "@graph": [breadcrumb, webpage] as [typeof breadcrumb, typeof webpage],
   };
 }

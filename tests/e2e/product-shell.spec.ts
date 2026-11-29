@@ -34,6 +34,16 @@ test("serves localized anonymous discovery with persistent theme and SEO alterna
       "https://lca.tiangong.earth",
     );
   }
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveCount(1);
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveAttribute(
+    "content",
+    "pc,mobile",
+  );
+  if (site === "tiangong") {
+    await expect(
+      page.getByRole("contentinfo").getByRole("link", { name: "天工 LCA 知识库（Prism）" }),
+    ).toHaveAttribute("href", "https://prism.tiangong.earth/");
+  }
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/zh-CN$/);
   await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
     "href",
@@ -83,6 +93,12 @@ test("serves localized anonymous discovery with persistent theme and SEO alterna
   );
   const englishHtml = await (await page.request.get("/en")).text();
   expect(englishHtml).toMatch(/<html[^>]*\slang="en"/u);
+  expect(
+    englishHtml.match(/<meta\s+name="applicable-device"\s+content="pc,mobile"\s*\/?>/gu),
+  ).toHaveLength(1);
+  if (site === "tiangong") {
+    expect(englishHtml).toContain('href="https://prism.tiangong.earth/en/"');
+  }
   await expect(page.getByText("Process datasets", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Flow datasets", { exact: true }).first()).toBeVisible();
   if (site === "tiangong") {
@@ -162,6 +178,11 @@ test("renders public search, unversioned canonical and exact-version details, nu
     "page",
   );
   await expect(page.locator(`nav a[href="/en/process/${processId}/exchanges"]`)).toBeVisible();
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveCount(1);
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveAttribute(
+    "content",
+    "pc,mobile",
+  );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     new RegExp(`/en/process/${processId}$`),
@@ -207,6 +228,11 @@ test("renders public search, unversioned canonical and exact-version details, nu
   );
   await expect(page.locator(`nav a[href="/en/process/${processRef}/exchanges"]`)).toBeVisible();
   await expect(page.locator('nav a[href*="%40"]')).toHaveCount(0);
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveCount(1);
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveAttribute(
+    "content",
+    "pc,mobile",
+  );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     new RegExp(`/en/process/${processId}$`),
@@ -285,6 +311,11 @@ test("renders public search, unversioned canonical and exact-version details, nu
   // The flow record has no public comment, so it must publish no Dataset rather than an invalid one,
   // while its page meta description uses real structured fields rather than a bare UUID.
   await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveCount(1);
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveAttribute(
+    "content",
+    "pc,mobile",
+  );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     new RegExp(`/en/flow/${flowId}$`),
@@ -295,6 +326,11 @@ test("renders public search, unversioned canonical and exact-version details, nu
   expect(flowMetaDescription).not.toContain(flowId);
 
   await page.goto(`/en/flow/${flowRef}`);
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveCount(1);
+  await expect(page.locator('head meta[name="applicable-device"]')).toHaveAttribute(
+    "content",
+    "pc,mobile",
+  );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     new RegExp(`/en/flow/${flowId}$`),

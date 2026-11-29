@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
 import { safePublicCursor } from "@/features/catalog/cursor";
+import { normalizedDatasetRouteRef } from "@/features/catalog/exact-ref";
 import { mapDataset, mapVersions } from "@/features/catalog/map-public-data";
 import { detailSubpageDescription } from "@/features/catalog/detail-metadata";
 import { resolvePublicDataset } from "@/features/catalog/resolve-public-dataset";
@@ -18,6 +19,7 @@ export async function generateMetadata({
   const { locale, ref } = await params;
   if (!isPortalLocale(locale)) return {};
   const dataset = await resolvePublicDataset("flow", locale, ref);
+  const routeRef = normalizedDatasetRouteRef(dataset.key, ref);
   const record = mapDataset(
     dataset,
     locale,
@@ -35,7 +37,7 @@ export async function generateMetadata({
     follow: true,
     index: false,
     locale,
-    path: `flow/${record.ref}/versions`,
+    path: `flow/${routeRef}/versions`,
     title: `${t("versionsTitle")} · ${record.name}`,
   });
 }
@@ -51,6 +53,7 @@ export default async function FlowVersionsPage({
   if (!isPortalLocale(locale)) return null;
   const cursor = safePublicCursor((await searchParams).cursor);
   const dataset = await resolvePublicDataset("flow", locale, ref);
+  const routeRef = normalizedDatasetRouteRef(dataset.key, ref);
   const page = await listPublicDatasetVersions({
     cursor,
     id: dataset.key.id,
@@ -83,7 +86,7 @@ export default async function FlowVersionsPage({
         <nav aria-label={common("next")} className="flex justify-end">
           <Button asChild variant="outline">
             <Link
-              href={`${localePath(locale, `flow/${dataset.key.id}@${dataset.key.version}/versions`)}?cursor=${encodeURIComponent(page.nextCursor)}`}
+              href={`${localePath(locale, `flow/${routeRef}/versions`)}?cursor=${encodeURIComponent(page.nextCursor)}`}
             >
               {common("next")}
             </Link>

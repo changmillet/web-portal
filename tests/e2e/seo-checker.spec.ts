@@ -42,7 +42,9 @@ test("the pinned shared checker reports no findings for the fixture origin", asy
         "--sitemap",
         "/catalog-flow-sitemap.xml",
         "--sample",
-        "12",
+        "40",
+        "--max-requests",
+        "80",
         "--output",
         report,
       ],
@@ -55,11 +57,22 @@ test("the pinned shared checker reports no findings for the fixture origin", asy
   }
 
   const parsed = JSON.parse(await fs.readFile(report, "utf8")) as {
+    checked_urls?: string[];
     complete?: boolean;
     findings?: unknown[];
     mode?: string;
   };
   expect(parsed.mode, failure).toBe("loopback-preview");
   expect(parsed.complete, failure).toBe(true);
+  expect(parsed.checked_urls, failure).toContain(
+    `${origin}/en/process/11111111-1111-1111-1111-111111111111`,
+  );
+  expect(parsed.checked_urls, failure).toContain(
+    `${origin}/en/flow/22222222-2222-2222-2222-222222222222`,
+  );
+  expect(
+    parsed.checked_urls?.some((entry) => entry.includes("@")),
+    failure,
+  ).toBe(false);
   expect(parsed.findings, failure).toEqual([]);
 });

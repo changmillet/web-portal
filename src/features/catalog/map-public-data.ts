@@ -263,6 +263,7 @@ export function mapDataset(
     name,
     originalName: name,
     ref,
+    version: dataset.key.version,
     source,
   };
 

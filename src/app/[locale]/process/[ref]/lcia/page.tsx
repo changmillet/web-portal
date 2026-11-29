@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
 import { safePublicCursor } from "@/features/catalog/cursor";
+import { normalizedDatasetRouteRef } from "@/features/catalog/exact-ref";
 import { LciaPanel } from "@/features/catalog/lcia-panel";
 import { mapDataset, mapLciaPage } from "@/features/catalog/map-public-data";
 import { detailSubpageDescription } from "@/features/catalog/detail-metadata";
@@ -19,6 +20,7 @@ export async function generateMetadata({
   const { locale, ref } = await params;
   if (!isPortalLocale(locale)) return {};
   const dataset = await resolvePublicDataset("process", locale, ref);
+  const routeRef = normalizedDatasetRouteRef(dataset.key, ref);
   const record = mapDataset(
     dataset,
     locale,
@@ -36,7 +38,7 @@ export async function generateMetadata({
     follow: true,
     index: false,
     locale,
-    path: `process/${record.ref}/lcia`,
+    path: `process/${routeRef}/lcia`,
     title: `${t("lciaTitle")} · ${record.name}`,
   });
 }
@@ -52,6 +54,7 @@ export default async function ProcessLciaPage({
   if (!isPortalLocale(locale)) return null;
   const cursor = safePublicCursor((await searchParams).cursor);
   const dataset = await resolvePublicDataset("process", locale, ref);
+  const routeRef = normalizedDatasetRouteRef(dataset.key, ref);
   const processRef = `${dataset.key.id}@${dataset.key.version}`;
   let result: LciaViewModel = { status: "unavailable" };
   let nextCursor: string | null = null;
@@ -111,7 +114,7 @@ export default async function ProcessLciaPage({
         <nav aria-label={common("next")} className="flex justify-end">
           <Button asChild variant="outline">
             <Link
-              href={`${localePath(locale, `process/${dataset.key.id}@${dataset.key.version}/lcia`)}?cursor=${encodeURIComponent(nextCursor)}`}
+              href={`${localePath(locale, `process/${routeRef}/lcia`)}?cursor=${encodeURIComponent(nextCursor)}`}
             >
               {common("next")}
             </Link>

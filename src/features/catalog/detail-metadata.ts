@@ -150,35 +150,50 @@ export type DatasetOverviewLocaleSeo = {
   emitJsonLd: boolean;
 };
 
+export type DatasetOverviewLocaleSeoOptions = {
+  isVersionedRoute?: boolean;
+};
+
 /**
- * Language truthfulness policy for Process and Flow overview detail pages (D2 + C1):
- * - All 4 locale URLs remain HTTP 200 for human visitors.
- * - Translated locales (native text in names or generalComment) are indexable, self-canonical,
- *   emit reciprocal hreflang strictly for `availableDatasetLocales(dataset)`, and may emit JSON-LD.
+ * Canonical consolidation (D1) and language truthfulness policy (D2 + C1) for Process and Flow
+ * overview detail pages:
+ * - Both unversioned (`/{locale}/{kind}/{uuid}`) and exact-version (`/{locale}/{kind}/{uuid}@{version}`)
+ *   routes return HTTP 200 directly for human visitors and reproducible citations.
+ * - Canonical always resolves to the stable unversioned path (`{kind}/{uuid}`), never a versioned URL.
+ * - Translated locales (native text in names or generalComment) are indexable and may emit JSON-LD.
+ *   On unversioned canonical pages they are self-canonical and emit reciprocal hreflang strictly for
+ *   `availableDatasetLocales(dataset)`; on versioned pages they consolidate canonical to the unversioned
+ *   URL (without noindex) and omit hreflang so non-canonical URLs do not emit non-reciprocal clusters.
  * - Untranslated locales when native English exists (D2) stay indexable (avoiding a noindex vs.
- *   cross-locale canonical conflict), canonicalize to `/en/...`, omit hreflang, and withhold JSON-LD.
+ *   cross-locale canonical conflict), canonicalize directly to unversioned `/en/{kind}/{uuid}`,
+ *   omit hreflang, and withhold JSON-LD.
  * - Untranslated locales when native English is absent (C1 interim) never canonicalize to `zh-CN`:
- *   they emit `noindex, follow`, stay self-canonical, omit hreflang, and withhold JSON-LD.
+ *   they emit `noindex, follow`, canonicalize to unversioned `/{locale}/{kind}/{uuid}`, omit
+ *   hreflang, and withhold JSON-LD.
  */
 export function datasetOverviewLocaleSeo(
   dataset: PublicDatasetEnvelope,
   locale: PortalLocale,
+  options: DatasetOverviewLocaleSeoOptions = {},
 ): DatasetOverviewLocaleSeo {
-  const path = `${dataset.key.kind}/${dataset.key.id}@${dataset.key.version}`;
+  const unversionedPath = `${dataset.key.kind}/${dataset.key.id}`;
+  const isVersionedRoute = options.isVersionedRoute === true;
   const available = availableDatasetLocales(dataset);
   const hasNativeText = available.includes(locale);
   const hasEnglish = available.includes("en");
 
   if (hasNativeText) {
-    const xDefaultLocale = available.includes(BROWSER_FALLBACK_LOCALE)
-      ? BROWSER_FALLBACK_LOCALE
-      : available[0]!;
+    const xDefaultLocale = isVersionedRoute
+      ? undefined
+      : available.includes(BROWSER_FALLBACK_LOCALE)
+        ? BROWSER_FALLBACK_LOCALE
+        : available[0]!;
     return {
       availableLocales: available,
       hasNativeText: true,
-      canonicalPath: localePath(locale, path),
+      canonicalPath: localePath(locale, unversionedPath),
       canonicalLocale: locale,
-      alternateLocales: available,
+      alternateLocales: isVersionedRoute ? null : available,
       xDefaultLocale,
       index: true,
       follow: true,
@@ -190,7 +205,7 @@ export function datasetOverviewLocaleSeo(
     return {
       availableLocales: available,
       hasNativeText: false,
-      canonicalPath: localePath("en", path),
+      canonicalPath: localePath("en", unversionedPath),
       canonicalLocale: "en",
       alternateLocales: null,
       xDefaultLocale: undefined,
@@ -203,7 +218,7 @@ export function datasetOverviewLocaleSeo(
   return {
     availableLocales: available,
     hasNativeText: false,
-    canonicalPath: localePath(locale, path),
+    canonicalPath: localePath(locale, unversionedPath),
     canonicalLocale: locale,
     alternateLocales: null,
     xDefaultLocale: undefined,
@@ -364,9 +379,10 @@ export function datasetOverviewDescription(
 export function datasetOverviewMetadata(
   dataset: PublicDatasetEnvelope,
   locale: PortalLocale,
+  options: DatasetOverviewLocaleSeoOptions = {},
 ): Metadata {
-  const path = `${dataset.key.kind}/${dataset.key.id}@${dataset.key.version}`;
-  const seo = datasetOverviewLocaleSeo(dataset, locale);
+  const unversionedPath = `${dataset.key.kind}/${dataset.key.id}`;
+  const seo = datasetOverviewLocaleSeo(dataset, locale, options);
 
   return localizedMetadata({
     alternateLocales: seo.alternateLocales,
@@ -375,7 +391,7 @@ export function datasetOverviewMetadata(
     follow: seo.follow,
     index: seo.index,
     locale,
-    path,
+    path: unversionedPath,
     title: datasetOverviewTitle(dataset, locale),
     xDefaultLocale: seo.xDefaultLocale,
   });

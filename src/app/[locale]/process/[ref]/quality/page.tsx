@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DetailEmpty } from "@/features/catalog/detail-empty";
+import { normalizedDatasetRouteRef } from "@/features/catalog/exact-ref";
 import { mapDataset } from "@/features/catalog/map-public-data";
 import { detailSubpageDescription } from "@/features/catalog/detail-metadata";
 import { resolvePublicDataset } from "@/features/catalog/resolve-public-dataset";
@@ -17,6 +18,7 @@ export async function generateMetadata({
   const { locale, ref } = await params;
   if (!isPortalLocale(locale)) return {};
   const dataset = await resolvePublicDataset("process", locale, ref);
+  const routeRef = normalizedDatasetRouteRef(dataset.key, ref);
   const record = mapDataset(
     dataset,
     locale,
@@ -34,7 +36,7 @@ export async function generateMetadata({
     follow: true,
     index: false,
     locale,
-    path: `process/${record.ref}/quality`,
+    path: `process/${routeRef}/quality`,
     title: `${t("qualityTitle")} · ${record.name}`,
   });
 }

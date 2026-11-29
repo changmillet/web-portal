@@ -89,7 +89,7 @@ describe("catalog sitemap Route Handler domain", () => {
     expect(fixture.loadShard).not.toHaveBeenCalled();
   });
 
-  it("passes the selected manifest cursor byte-for-byte, filters by kind, and defaults to zh-CN/en without availableLocales", async () => {
+  it("passes the selected manifest cursor byte-for-byte, filters by kind, emits unversioned URLs, and defaults to zh-CN/en without availableLocales", async () => {
     const fixture = dependencies();
     const response = await createCatalogSitemapShardResponse("process", "7-0.xml", fixture);
     const body = await response.text();
@@ -99,14 +99,19 @@ describe("catalog sitemap Route Handler domain", () => {
     expect(fixture.loadShard).toHaveBeenCalledWith({ shardCursor: "cursor-7" });
     expect(body.match(/<url>/gu)).toHaveLength(2);
     expect(body.match(/<loc>/gu)).toHaveLength(2);
-    expect(body).toContain(`/zh-CN/process/${processItem.key.id}@${processItem.key.version}`);
-    expect(body).toContain(`/en/process/${processItem.key.id}@${processItem.key.version}`);
+    expect(body).toContain(`<loc>https://portal.example/zh-CN/process/${processItem.key.id}</loc>`);
+    expect(body).toContain(`<loc>https://portal.example/en/process/${processItem.key.id}</loc>`);
+    expect(body).not.toContain(`@${processItem.key.version}`);
     expect(body).not.toContain(`/de/process/`);
     expect(body).not.toContain(`/fr/process/`);
-    expect(body).toContain('hreflang="zh-CN"');
-    expect(body).toContain('hreflang="en"');
     expect(body).toContain(
-      `hreflang="x-default" href="https://portal.example/en/process/${processItem.key.id}@${processItem.key.version}"`,
+      `hreflang="zh-CN" href="https://portal.example/zh-CN/process/${processItem.key.id}"`,
+    );
+    expect(body).toContain(
+      `hreflang="en" href="https://portal.example/en/process/${processItem.key.id}"`,
+    );
+    expect(body).toContain(
+      `hreflang="x-default" href="https://portal.example/en/process/${processItem.key.id}"`,
     );
     expect(body).not.toContain('hreflang="de"');
     expect(body).not.toContain('hreflang="fr"');
@@ -114,30 +119,40 @@ describe("catalog sitemap Route Handler domain", () => {
     expect(body).not.toContain("cursor-7");
   });
 
-  it("emits exact availableLocales with reciprocal hreflang and auto-restores de/fr when present", () => {
+  it("emits exact availableLocales with reciprocal unversioned hreflang and auto-restores de/fr when present", () => {
     const fourLocaleXml = renderCatalogSitemapShard("process", "https://portal.example", [
       { ...processItem, availableLocales: ["fr", "zh-CN", "en", "de"] },
     ]);
     expect(fourLocaleXml.match(/<url>/gu)).toHaveLength(4);
-    expect(fourLocaleXml).toContain('hreflang="zh-CN"');
-    expect(fourLocaleXml).toContain('hreflang="en"');
-    expect(fourLocaleXml).toContain('hreflang="de"');
-    expect(fourLocaleXml).toContain('hreflang="fr"');
     expect(fourLocaleXml).toContain(
-      `hreflang="x-default" href="https://portal.example/en/process/${processItem.key.id}@${processItem.key.version}"`,
+      `hreflang="zh-CN" href="https://portal.example/zh-CN/process/${processItem.key.id}"`,
     );
+    expect(fourLocaleXml).toContain(
+      `hreflang="en" href="https://portal.example/en/process/${processItem.key.id}"`,
+    );
+    expect(fourLocaleXml).toContain(
+      `hreflang="de" href="https://portal.example/de/process/${processItem.key.id}"`,
+    );
+    expect(fourLocaleXml).toContain(
+      `hreflang="fr" href="https://portal.example/fr/process/${processItem.key.id}"`,
+    );
+    expect(fourLocaleXml).toContain(
+      `hreflang="x-default" href="https://portal.example/en/process/${processItem.key.id}"`,
+    );
+    expect(fourLocaleXml).not.toContain(`@${processItem.key.version}`);
 
     const chineseOnlyXml = renderCatalogSitemapShard("process", "https://portal.example", [
       { ...processItem, availableLocales: ["zh-CN"] },
     ]);
     expect(chineseOnlyXml.match(/<url>/gu)).toHaveLength(1);
     expect(chineseOnlyXml).toContain(
-      `/zh-CN/process/${processItem.key.id}@${processItem.key.version}`,
+      `<loc>https://portal.example/zh-CN/process/${processItem.key.id}</loc>`,
     );
     expect(chineseOnlyXml).toContain(
-      `hreflang="x-default" href="https://portal.example/zh-CN/process/${processItem.key.id}@${processItem.key.version}"`,
+      `hreflang="x-default" href="https://portal.example/zh-CN/process/${processItem.key.id}"`,
     );
     expect(chineseOnlyXml).not.toContain('hreflang="en"');
+    expect(chineseOnlyXml).not.toContain(`@${processItem.key.version}`);
 
     const emptyLocalesXml = renderCatalogSitemapShard("process", "https://portal.example", [
       { ...processItem, availableLocales: [] },

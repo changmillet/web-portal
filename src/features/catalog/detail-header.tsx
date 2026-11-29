@@ -29,6 +29,8 @@ export async function DetailHeader({ kind, locale, record, refValue }: DetailHea
     getTranslations({ locale, namespace: "Common" }),
     getTranslations({ locale, namespace: "CatalogReference" }),
   ]);
+  const exactRef = record?.ref ?? refValue;
+  const version = record?.version ?? exactRef.split("@")[1] ?? exactRef;
   const basePath = `${kind}/${encodeExactDatasetRefPath(refValue)}`;
   const navigationItems =
     kind === "process"
@@ -59,10 +61,7 @@ export async function DetailHeader({ kind, locale, record, refValue }: DetailHea
                 {record.brand}
               </Badge>
             )}
-            <DatasetVersionTag
-              version={refValue.split("@")[1] ?? refValue}
-              label={common("exactVersion")}
-            />
+            <DatasetVersionTag version={version} label={common("exactVersion")} />
             {record?.capabilities ? (
               <>
                 {record.capabilities.exchangesVisible || !record.capabilities.lciaVisible ? (
@@ -102,15 +101,15 @@ export async function DetailHeader({ kind, locale, record, refValue }: DetailHea
         <ActionGroup className={styles.actions}>
           {kind === "process" ? (
             <CompareChoice
-              item={{ ref: refValue, name: record?.name ?? refValue }}
+              item={{ ref: exactRef, name: record?.name ?? exactRef }}
               label={t("compare")}
               locale={locale}
             />
           ) : null}
-          <SaveDataset identity={{ kind, ref: refValue }} name={record?.name ?? refValue} />
+          <SaveDataset identity={{ kind, ref: exactRef }} name={record?.name ?? exactRef} />
           <CitationDialog
             citation={record?.citation}
-            refValue={refValue}
+            refValue={exactRef}
             labels={{
               title: t("citation"),
               close: common("close"),

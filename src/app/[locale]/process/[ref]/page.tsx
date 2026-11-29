@@ -5,6 +5,7 @@ import {
   datasetOverviewLocaleSeo,
   datasetOverviewMetadata,
 } from "@/features/catalog/detail-metadata";
+import { isUnversionedDatasetRouteRef } from "@/features/catalog/exact-ref";
 import { mapDataset } from "@/features/catalog/map-public-data";
 import { OverviewPanel } from "@/features/catalog/overview-panel";
 import { resolvePublicDataset } from "@/features/catalog/resolve-public-dataset";
@@ -17,7 +18,9 @@ export async function generateMetadata({
   const { locale, ref } = await params;
   if (!isPortalLocale(locale)) return {};
   const dataset = await resolvePublicDataset("process", locale, ref);
-  return datasetOverviewMetadata(dataset, locale);
+  return datasetOverviewMetadata(dataset, locale, {
+    isVersionedRoute: !isUnversionedDatasetRouteRef(ref),
+  });
 }
 
 export default async function ProcessOverviewPage({
@@ -26,9 +29,13 @@ export default async function ProcessOverviewPage({
   const { locale, ref } = await params;
   if (!isPortalLocale(locale)) return null;
   const dataset = await resolvePublicDataset("process", locale, ref);
-  const seo = datasetOverviewLocaleSeo(dataset, locale);
-  const pageUrl = absolutePortalUrl(`/${locale}/process/${dataset.key.id}@${dataset.key.version}`);
-  const record = mapDataset(dataset, locale, pageUrl);
+  const seo = datasetOverviewLocaleSeo(dataset, locale, {
+    isVersionedRoute: !isUnversionedDatasetRouteRef(ref),
+  });
+  const citationUrl = absolutePortalUrl(
+    `/${locale}/process/${dataset.key.id}@${dataset.key.version}`,
+  );
+  const record = mapDataset(dataset, locale, citationUrl);
 
   return (
     <>

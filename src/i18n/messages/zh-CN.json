@@ -459,9 +459,13 @@
     "deepDocsHub": "打开“数据库与方法”完整栏目",
     "deepDocsOverview": "数据库总览",
     "deepDocsProduction": "数据生产与发布流水线",
+    "deepDocsModelingRules": "数据建模规则",
+    "deepDocsDataQuality": "数据质量与评审",
     "deepDocsModeling": "平台建模与计算约定",
     "deepDocsSupplyMarkets": "供应连接与市场机制",
+    "deepDocsLciaMethods": "LCIA 方法实施",
     "deepDocsGeneratedData": "生成数据与发布制品",
+    "deepDocsReadingDataset": "如何阅读一条数据集",
     "deepDocsVersionsCitation": "版本、许可与引用",
     "deepDocsComparison": "跨库比较与格式互通",
     "deepDocsGlossary": "核心术语与概念对照"

@@ -143,12 +143,19 @@ for (const locale of locales) {
       expect(browseHtml).toContain(`/${locale}/lca-database`);
       expect(browseHtml).toContain(browse.databaseGuideLink);
     }
+    const methodologyResponse = await request.get(`/${locale}/methodology`);
+    expect(methodologyResponse.status()).toBe(200);
+    const methodologyHtml = await methodologyResponse.text();
     if (site === "tiangong") {
-      const methodologyResponse = await request.get(`/${locale}/methodology`);
-      expect(methodologyResponse.status()).toBe(200);
-      const methodologyHtml = await methodologyResponse.text();
       expect(methodologyHtml).toContain(methodology.deepDocs);
       expect(methodologyHtml).toContain(resources.supplyMarkets);
+      expect(methodologyHtml).toContain(resources.modelingRules);
+      expect(methodologyHtml).toContain(resources.dataQuality);
+      expect(methodologyHtml).toContain(resources.lciaMethods);
+      expect(methodologyHtml).toContain(resources.readingDataset);
+    } else {
+      expect(methodologyHtml).not.toContain('id="deep-docs"');
+      expect(methodologyHtml).not.toContain("docs.tiangong.earth");
     }
 
     await page.setViewportSize({ width: 390, height: 844 });

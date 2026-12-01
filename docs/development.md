@@ -1,6 +1,6 @@
 ---
-lastReviewedAt: 2026-11-29
-lastReviewedCommit: bcc15595bf1c9d9e0a511e3975ea9a8bde77c4c3
+lastReviewedAt: 2026-12-01
+lastReviewedCommit: 98809606d3babee3c442488293d2fa2d14b5ffe7
 title: Portal development workflow
 docType: guide
 scope: repo
@@ -8,7 +8,7 @@ status: active
 authoritative: true
 owner: tiangong-lca-portal
 language: en
-lastReviewedNote: "Portal #184: reviewed separate totals/branch read demand, exact Database DTO snapshot and preserved cache, scope, UI and hosted qualification boundaries."
+lastReviewedNote: "Portal #221: reviewed Storybook/E2E test updates for four new TianGong-only Database & Methodology deep links while preserving Atlas brand isolation, workflow commands, and CI check contracts."
 whenToUse:
   - when setting up Portal, choosing local checks, or using Storybook MCP and project skills
   - when changing repository tooling or documentation governance

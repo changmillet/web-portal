@@ -459,9 +459,13 @@
     "deepDocsHub": "Ouvrir la rubrique « Base de données et méthodologie »",
     "deepDocsOverview": "Vue d’ensemble de la base de données",
     "deepDocsProduction": "Production des données et pipeline de publication",
+    "deepDocsModelingRules": "Règles de modélisation des données",
+    "deepDocsDataQuality": "Qualité des données et revue",
     "deepDocsModeling": "Conventions de modélisation et de calcul",
     "deepDocsSupplyMarkets": "Liaison d’approvisionnement et mécanisme de marché",
+    "deepDocsLciaMethods": "Mise en œuvre des méthodes ÉICV",
     "deepDocsGeneratedData": "Données générées et artefacts de publication",
+    "deepDocsReadingDataset": "Lire un jeu de données",
     "deepDocsVersionsCitation": "Versions, licences et citation",
     "deepDocsComparison": "Comparaison des bases et interopérabilité",
     "deepDocsGlossary": "Glossaire et repères terminologiques"

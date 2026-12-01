@@ -34,9 +34,13 @@ export function MethodologyOverview({
     ? ([
         ["deepDocsOverview", resources.databaseOverview],
         ["deepDocsProduction", resources.databaseProduction],
+        ["deepDocsModelingRules", resources.modelingRules],
+        ["deepDocsDataQuality", resources.dataQuality],
         ["deepDocsModeling", resources.databaseModeling],
         ["deepDocsSupplyMarkets", resources.supplyMarkets],
+        ["deepDocsLciaMethods", resources.lciaMethods],
         ["deepDocsGeneratedData", resources.generatedData],
+        ["deepDocsReadingDataset", resources.readingDataset],
         ["deepDocsVersionsCitation", resources.versionsCitation],
         ["deepDocsComparison", resources.databaseComparison],
         ["deepDocsGlossary", resources.databaseGlossary],

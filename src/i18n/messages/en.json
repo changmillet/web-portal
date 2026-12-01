@@ -459,9 +459,13 @@
     "deepDocsHub": "Open the full Database & Methodology section",
     "deepDocsOverview": "Database Overview",
     "deepDocsProduction": "Data Production & Release Pipeline",
+    "deepDocsModelingRules": "Data modeling rules",
+    "deepDocsDataQuality": "Data quality and review",
     "deepDocsModeling": "Platform Modeling & Calculation Conventions",
     "deepDocsSupplyMarkets": "Supply Linking & Market Mechanism",
+    "deepDocsLciaMethods": "LCIA method implementation",
     "deepDocsGeneratedData": "Generated Data & Release Artifacts",
+    "deepDocsReadingDataset": "How to read a dataset",
     "deepDocsVersionsCitation": "Versions, Licensing & Citation",
     "deepDocsComparison": "Cross-Database Comparison & Interoperability",
     "deepDocsGlossary": "Core Terminology & Glossary"

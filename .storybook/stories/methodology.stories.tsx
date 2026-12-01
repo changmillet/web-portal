@@ -50,7 +50,23 @@ export const Overview: Story = {
       "href",
       resources.supplyMarkets,
     );
-    await expect(canvasElement.querySelectorAll('a[href*="docs.tiangong.earth"]')).toHaveLength(9);
+    await expect(canvas.getByRole("link", { name: m.deepDocsModelingRules })).toHaveAttribute(
+      "href",
+      resources.modelingRules,
+    );
+    await expect(canvas.getByRole("link", { name: m.deepDocsDataQuality })).toHaveAttribute(
+      "href",
+      resources.dataQuality,
+    );
+    await expect(canvas.getByRole("link", { name: m.deepDocsLciaMethods })).toHaveAttribute(
+      "href",
+      resources.lciaMethods,
+    );
+    await expect(canvas.getByRole("link", { name: m.deepDocsReadingDataset })).toHaveAttribute(
+      "href",
+      resources.readingDataset,
+    );
+    await expect(canvasElement.querySelectorAll('a[href*="docs.tiangong.earth"]')).toHaveLength(13);
   },
 };
 export const MobileGerman: Story = { globals: { ...mobileGlobals, locale: "de" } };

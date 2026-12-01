@@ -1,6 +1,6 @@
 ---
-lastReviewedAt: 2026-11-29
-lastReviewedCommit: 5fe98c90e50615d4e7360923f74340278334b92d
+lastReviewedAt: 2026-12-01
+lastReviewedCommit: 98809606d3babee3c442488293d2fa2d14b5ffe7
 title: Portal UI and component standards
 docType: contract
 scope: repo
@@ -8,7 +8,7 @@ status: active
 authoritative: true
 owner: tiangong-lca-portal
 language: zh-CN
-lastReviewedNote: "Portal #196 reviewed the 10.6.7 Storybook renderer with the private TypeScript 6 compiler. The component manifest and accessibility checks retain their existing contracts."
+lastReviewedNote: "Portal #221: added four new TianGong-only Database & Methodology deep links (modeling-rules, data-quality, lcia-methods, reading-a-dataset) in public-resources.ts, methodology-overview.tsx, four-locale dictionaries, unit/Storybook/E2E tests while preserving Atlas brand isolation (zero tiangong references or #deep-docs on Atlas), read-only boundaries, and accessibility contracts."
 whenToUse:
   - when changing shared UI, branding, localization, accessibility or Storybook scenarios
 whenToUpdate:

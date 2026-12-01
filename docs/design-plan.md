@@ -22,9 +22,9 @@ checkPaths:
   - scripts/**
   - contracts/database-engine/portal/**
   - edgeone.json
-lastReviewedAt: 2026-11-29
-lastReviewedCommit: 5fe98c90e50615d4e7360923f74340278334b92d
-lastReviewedNote: "Portal #210: reviewed four-locale TianGong-only deep links from /lca-database and /methodology to docs.tiangong.earth Database & Methodology pages while preserving Atlas brand isolation, read-only boundaries, accessibility, and Storybook/E2E contracts."
+lastReviewedAt: 2026-12-01
+lastReviewedCommit: 98809606d3babee3c442488293d2fa2d14b5ffe7
+lastReviewedNote: "Portal #221: added four new TianGong-only Database & Methodology deep links (modeling-rules, data-quality, lcia-methods, reading-a-dataset) in public-resources.ts, methodology-overview.tsx, four-locale dictionaries, unit/Storybook/E2E tests while preserving Atlas brand isolation (zero tiangong references or #deep-docs on Atlas), read-only boundaries, and accessibility contracts."
 related:
   - docs/ui-system.md
   - docs/development.md

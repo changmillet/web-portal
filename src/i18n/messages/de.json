@@ -459,9 +459,13 @@
     "deepDocsHub": "Bereich „Datenbank & Methodik“ öffnen",
     "deepDocsOverview": "Datenbanküberblick",
     "deepDocsProduction": "Datenproduktion & Release-Pipeline",
+    "deepDocsModelingRules": "Datenmodellierungsregeln",
+    "deepDocsDataQuality": "Datenqualität & Prüfung",
     "deepDocsModeling": "Modellierungs- und Berechnungskonventionen",
     "deepDocsSupplyMarkets": "Versorgungsverknüpfung & Marktmechanismus",
+    "deepDocsLciaMethods": "LCIA-Methodenumsetzung",
     "deepDocsGeneratedData": "Generierte Daten & Release-Artefakte",
+    "deepDocsReadingDataset": "Einen Datensatz lesen",
     "deepDocsVersionsCitation": "Versionen, Lizenzen & Zitierung",
     "deepDocsComparison": "Datenbankvergleich & Interoperabilität",
     "deepDocsGlossary": "Fachglossar & Begriffsübersicht"

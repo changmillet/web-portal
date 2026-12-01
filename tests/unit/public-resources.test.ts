@@ -15,9 +15,13 @@ describe("public resource language boundaries", () => {
       databaseDocs: "https://docs.tiangong.earth/zh/docs/database/",
       databaseOverview: "https://docs.tiangong.earth/zh/docs/database/overview/",
       databaseProduction: "https://docs.tiangong.earth/zh/docs/database/production/",
+      modelingRules: "https://docs.tiangong.earth/zh/docs/database/modeling-rules/",
+      dataQuality: "https://docs.tiangong.earth/zh/docs/database/data-quality/",
       databaseModeling: "https://docs.tiangong.earth/zh/docs/database/modeling/",
       supplyMarkets: "https://docs.tiangong.earth/zh/docs/database/supply-markets/",
+      lciaMethods: "https://docs.tiangong.earth/zh/docs/database/lcia-methods/",
       generatedData: "https://docs.tiangong.earth/zh/docs/database/generated-data/",
+      readingDataset: "https://docs.tiangong.earth/zh/docs/database/reading-a-dataset/",
       versionsCitation: "https://docs.tiangong.earth/zh/docs/database/versions-citation/",
       databaseComparison: "https://docs.tiangong.earth/zh/docs/database/comparison/",
       databaseGlossary: "https://docs.tiangong.earth/zh/docs/database/glossary/",
@@ -37,14 +41,26 @@ describe("public resource language boundaries", () => {
       expect(links.databaseProduction).toBe(
         `https://docs.tiangong.earth/${locale}/docs/database/production/`,
       );
+      expect(links.modelingRules).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/modeling-rules/`,
+      );
+      expect(links.dataQuality).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/data-quality/`,
+      );
       expect(links.databaseModeling).toBe(
         `https://docs.tiangong.earth/${locale}/docs/database/modeling/`,
       );
       expect(links.supplyMarkets).toBe(
         `https://docs.tiangong.earth/${locale}/docs/database/supply-markets/`,
       );
+      expect(links.lciaMethods).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/lcia-methods/`,
+      );
       expect(links.generatedData).toBe(
         `https://docs.tiangong.earth/${locale}/docs/database/generated-data/`,
+      );
+      expect(links.readingDataset).toBe(
+        `https://docs.tiangong.earth/${locale}/docs/database/reading-a-dataset/`,
       );
       expect(links.versionsCitation).toBe(
         `https://docs.tiangong.earth/${locale}/docs/database/versions-citation/`,

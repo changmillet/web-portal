@@ -86,7 +86,6 @@ export function CatalogSearchTeaser({
       className="catalog-search-teaser"
       href={href}
       rel={functionalLinkRel(href)}
-      aria-label={label}
       onMouseEnter={() => {
         hovered.current = true;
       }}

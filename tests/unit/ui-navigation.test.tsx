@@ -22,6 +22,17 @@ describe("current navigation and fixed-header clearance", () => {
     expect(screen.getByRole("link", { name: "Search" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("omits overriding aria-label when compactLabel is provided so visible text matches accessible name", () => {
+    render(
+      <NavigationLink compactLabel="Data guide" href="/en/methodology">
+        About the data
+      </NavigationLink>,
+    );
+    const link = screen.getByRole("link");
+    expect(link).not.toHaveAttribute("aria-label");
+    expect(link).toHaveTextContent("Data guideAbout the data");
+  });
+
   it("keeps unrelated routes inactive and supports a browse family", () => {
     route.pathname = "/en/browse/source";
     render(

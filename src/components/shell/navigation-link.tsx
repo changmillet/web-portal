@@ -40,12 +40,7 @@ export function NavigationLink({
       size="lg"
       variant={active ? "secondary" : "ghost"}
     >
-      <Link
-        aria-current={active ? "page" : undefined}
-        aria-label={compactLabel && typeof children === "string" ? children : undefined}
-        href={href}
-        prefetch={false}
-      >
+      <Link aria-current={active ? "page" : undefined} href={href} prefetch={false}>
         {compactLabel ? (
           <>
             <span className="sm:hidden">{compactLabel}</span>

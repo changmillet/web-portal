@@ -6,3 +6,6 @@ public/maps/gl/**
 
 # Preserve the exact licensed upstream shadcn CSS bytes.
 src/components/ui/vendor/shadcn-tailwind.css
+
+# pnpm owns lockfile formatting; ignore it so Dependabot lock updates do not fail Prettier.
+pnpm-lock.yaml

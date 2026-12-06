@@ -1,6 +1,6 @@
 ---
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: 6a719eb855573ac92bcc554d611841876d82cacf
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 306947a13994cefa9e1854cd2fd8e703b016b05b
 title: Portal development workflow
 docType: guide
 scope: repo

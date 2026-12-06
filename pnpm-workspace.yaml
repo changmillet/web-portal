@@ -29,6 +29,9 @@ overrides:
   next>sharp: 0.35.5
   # Keep Storybook's environment loader on the same compatible Next maintenance line.
   vite-plugin-storybook-nextjs>@next/env: 16.4.6
+  # Security overrides for transitive high advisories (tar >= 8.0.2, ws >= 8.23.0).
+  "skills>tar": ">=8.0.2"
+  "ws@^8": ">=8.23.0"
 pnpmfile: scripts/pnpm-hooks.cjs
 minimumReleaseAgeExclude:
   - "@next/env@16.4.2"

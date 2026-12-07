@@ -169,6 +169,7 @@ export async function getPublicDataset(
         `portal:visibility:${parsed.kind}:${parsed.id}:${parsed.version}`,
         `portal:dataset:${parsed.kind}:${parsed.id}:${parsed.version}`,
       ],
+      writeSchema: publicDatasetEnvelopeSchema.nullable(),
     },
   );
   return requireBoundResponse(
@@ -293,6 +294,7 @@ export async function listPublicSitemapEntries(
       mode: "revalidate",
       seconds: 300,
       tags: [`portal:sitemap:${parsed.kind}`],
+      writeSchema: publicSitemapPageSchema,
     },
   );
   return requireBoundResponse(
@@ -306,7 +308,7 @@ export function getPublicSitemapManifest(client?: PortalRpcClient): Promise<Publ
     "portal_sitemap_manifest_v2",
     {},
     publicSitemapManifestSchema,
-    { mode: "no-store" },
+    { mode: "no-store", writeSchema: publicSitemapManifestSchema },
   );
 }
 
@@ -322,7 +324,7 @@ export async function getPublicSitemapShard(
     "portal_sitemap_shard_v2",
     { p_shard_cursor: shardCursor },
     responseSchema,
-    { mode: "no-store" },
+    { mode: "no-store", writeSchema: publicSitemapShardSchema },
   );
   return requireBoundResponse(shard, shard.shardCursor === shardCursor);
 }

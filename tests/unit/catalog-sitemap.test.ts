@@ -346,4 +346,57 @@ describe("catalog sitemap Route Handler domain", () => {
     expect(fixture.loadManifest).not.toHaveBeenCalled();
     expect(fixture.loadShard).not.toHaveBeenCalled();
   });
+
+  it("coalesces concurrent process and flow shard requests through the shared read coordinator", async () => {
+    vi.stubEnv("PORTAL_DATA_BRANDS", "tiangong_lca");
+    vi.stubEnv("SUPABASE_URL", `https://portal-${crypto.randomUUID()}.supabase.co`);
+    vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_abcdefghijklmnopqrstuvwxyz");
+    vi.stubEnv("SITE_URL", "https://portal.example");
+
+    let manifestCalls = 0;
+    let shardCalls = 0;
+    let releaseShard!: () => void;
+    const shardGate = new Promise<void>((resolve) => {
+      releaseShard = resolve;
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (target) => {
+      const url = target instanceof URL ? target.pathname : new Request(target).url;
+      if (url.endsWith("/portal_sitemap_manifest_v2")) {
+        manifestCalls += 1;
+        await Promise.resolve();
+        return Response.json(manifest);
+      }
+      if (url.endsWith("/portal_sitemap_shard_v2")) {
+        shardCalls += 1;
+        await shardGate;
+        return Response.json({
+          schemaVersion: "portal.public-sitemap-shard.v1",
+          shardCursor: "cursor-7",
+          items: [flowItem, processItem],
+        });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+
+    try {
+      const requests = (["process", "flow"] as const).flatMap((kind) =>
+        [0, 1, 2, 3].map((part) =>
+          createRootCatalogSitemapResponse(
+            kind,
+            new Request(`https://portal.example/catalog-${kind}-sitemap.xml?shard=7&part=${part}`),
+          ),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      releaseShard();
+      const responses = await Promise.all(requests);
+
+      expect(responses.every((response) => response.status === 200)).toBe(true);
+      expect(manifestCalls).toBe(1);
+      expect(shardCalls).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    }
+  });
 });

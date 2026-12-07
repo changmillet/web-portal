@@ -80,7 +80,12 @@ export async function queryPublishedLciaRaw(
     throw new PortalLciaInputError();
   }
 
-  const environment = options.environment ?? readPortalLciaEnvironment();
+  let environment: PortalLciaEnvironment;
+  try {
+    environment = options.environment ?? readPortalLciaEnvironment();
+  } catch {
+    return { status: "temporarily_unavailable", data: null };
+  }
   requestBody = new TextEncoder().encode(
     JSON.stringify({
       ...parsedInput.data,
@@ -88,15 +93,21 @@ export async function queryPublishedLciaRaw(
       allowedBrandCodes: environment.dataBrandScope.allowedBrandCodes,
     }),
   );
-  const signed = await signPortalHmac({
-    rawBody: requestBody,
-    keyId: environment.keyId,
-    secret: environment.secret,
-    timestamp: Math.floor((options.now?.() ?? Date.now()) / 1000),
-    nonce: options.nonce?.() ?? createPortalNonce(),
-    functionPath: portalDataProductFunctionPath,
-  });
-  const target = new URL(portalDataProductFunctionPath, environment.edgeOrigin);
+  let signed: Awaited<ReturnType<typeof signPortalHmac>>;
+  let target: URL;
+  try {
+    signed = await signPortalHmac({
+      rawBody: requestBody,
+      keyId: environment.keyId,
+      secret: environment.secret,
+      timestamp: Math.floor((options.now?.() ?? Date.now()) / 1000),
+      nonce: options.nonce?.() ?? createPortalNonce(),
+      functionPath: portalDataProductFunctionPath,
+    });
+    target = new URL(portalDataProductFunctionPath, environment.edgeOrigin);
+  } catch {
+    return { status: "temporarily_unavailable", data: null };
+  }
   const correlationId = validatePortalCorrelationId(options.correlationId);
 
   let response: Response;

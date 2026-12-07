@@ -12,7 +12,7 @@ import { resolvePublicDataset } from "@/features/catalog/resolve-public-dataset"
 import type { LciaViewModel } from "@/features/catalog/view-model";
 import { isPortalLocale, localePath } from "@/i18n/routing";
 import { absolutePortalUrl, localizedMetadata } from "@/lib/seo";
-import { queryPublishedLcia } from "@/server/lcia/client";
+import { PortalLciaInputError, queryPublishedLcia } from "@/server/lcia/client";
 
 export async function generateMetadata({
   params,
@@ -60,18 +60,23 @@ export default async function ProcessLciaPage({
   let nextCursor: string | null = null;
 
   if (dataset.capabilities.lciaVisible) {
-    const response = await queryPublishedLcia({
-      cursor,
-      impactCategoryId: null,
-      limit: 50,
-      mode: "process_all_impacts",
-      processRefs: [{ id: dataset.key.id, version: dataset.key.version }],
-    });
-    result =
-      response.status === "available"
-        ? mapLciaPage(response.data, locale, processRef)
-        : { status: response.status };
-    nextCursor = response.status === "available" ? response.data.nextCursor : null;
+    try {
+      const response = await queryPublishedLcia({
+        cursor,
+        impactCategoryId: null,
+        limit: 50,
+        mode: "process_all_impacts",
+        processRefs: [{ id: dataset.key.id, version: dataset.key.version }],
+      });
+      result =
+        response.status === "available"
+          ? mapLciaPage(response.data, locale, processRef)
+          : { status: response.status };
+      nextCursor = response.status === "available" ? response.data.nextCursor : null;
+    } catch (error) {
+      if (!(error instanceof PortalLciaInputError)) throw error;
+      result = { status: "temporarily_unavailable" };
+    }
   }
 
   const [t, common] = await Promise.all([

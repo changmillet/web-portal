@@ -5,7 +5,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import catalogFixture from "../fixtures/portal/catalog-v1.json";
 import environmentFixture from "../fixtures/portal/r1-environments.json";
 
-import { searchPublicFlows, searchPublicProcesses } from "@/server/data/catalog";
+import {
+  getPublicDataset,
+  getPublicSitemapManifest,
+  getPublicSitemapShard,
+  searchPublicFlows,
+  searchPublicProcesses,
+} from "@/server/data/catalog";
+import { createPortalInstanceCacheBoundary } from "@/server/data/instance-cache";
 import { getPublicCatalogTotals, getPublicNavigationBranches } from "@/server/data/navigation";
 import { publicSearchPageSchema } from "@/server/contracts/portal";
 import {
@@ -341,5 +348,113 @@ describe("Portal bounded read boundary against a real origin", () => {
     expect(shapes.every((event) => event.hasFilters === false)).toBe(true);
     expect(shapes.every((event) => event.hasCursor === false)).toBe(true);
     expect(JSON.stringify(events)).not.toContain("natural language");
+  });
+
+  it("coalesces concurrent sitemap manifest and shard reads and sheds bursts above concurrency limit", async () => {
+    const fixture = await start();
+    const events: PortalTelemetryEvent[] = [];
+    const client = createPortalRpcClient({
+      environment: dataEnvironment(fixture.origin),
+      readCoordinator: createPortalReadCoordinator({ admissionWaitMs: 200 }),
+      logger: (event) => {
+        events.push(event);
+      },
+    });
+
+    const manifests = await Promise.all(
+      Array.from({ length: 8 }, () => getPublicSitemapManifest(client)),
+    );
+    expect(manifests).toHaveLength(8);
+    expect(fixture.receipts.rpcByName["portal_sitemap_manifest_v2"]).toBe(1);
+
+    const shardCursor = manifests[0]!.shards[0]!.shardCursor;
+    const shards = await Promise.all(
+      Array.from({ length: 8 }, () => getPublicSitemapShard({ shardCursor }, client)),
+    );
+    expect(shards).toHaveLength(8);
+    expect(fixture.receipts.rpcByName["portal_sitemap_shard_v2"]).toBe(1);
+
+    const sitemapConsumerEvents = events.filter(
+      (event) => event.routeFamily === "sitemap" && event.eventKind === "consumer",
+    );
+    expect(sitemapConsumerEvents.filter((event) => event.cacheOutcome === "origin")).toHaveLength(
+      2,
+    );
+    expect(
+      sitemapConsumerEvents.filter((event) => event.cacheOutcome === "coalesced"),
+    ).toHaveLength(14);
+
+    let releaseFirst!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const shedEvents: PortalTelemetryEvent[] = [];
+    const cappedClient = createPortalRpcClient({
+      environment: dataEnvironment(fixture.origin),
+      maximumConcurrentOrigins: 1,
+      admissionWaitMs: 25,
+      logger: (event) => {
+        shedEvents.push(event);
+      },
+      fetchImplementation: async (target, init) => {
+        await gate;
+        return fetch(target, init);
+      },
+    });
+
+    const firstShard = getPublicSitemapShard(
+      { shardCursor: manifests[0]!.shards[0]!.shardCursor },
+      cappedClient,
+    );
+    const shedShard = getPublicSitemapShard(
+      { shardCursor: manifests[0]!.shards[1]!.shardCursor },
+      cappedClient,
+    );
+
+    await expect(shedShard).rejects.toMatchObject({ code: "upstream_unavailable" });
+    releaseFirst();
+    await expect(firstShard).resolves.toMatchObject({
+      shardCursor: manifests[0]!.shards[0]!.shardCursor,
+    });
+    expect(shedEvents.some((event) => event.errorCode === "local_capacity_shed")).toBe(true);
+  });
+
+  it("coalesces dataset detail reads, reuses the 30s instance cache, and caps concurrent origins", async () => {
+    const fixture = await start();
+    const events: PortalTelemetryEvent[] = [];
+    const client = createPortalRpcClient({
+      environment: dataEnvironment(fixture.origin),
+      cacheBoundary: createPortalInstanceCacheBoundary(coldBoundary()),
+      readCoordinator: createPortalReadCoordinator({ admissionWaitMs: 200 }),
+      logger: (event) => {
+        events.push(event);
+      },
+    });
+    const reference = {
+      kind: "process" as const,
+      id: "11111111-1111-1111-1111-111111111111",
+      version: "01.00.000",
+    };
+
+    const cold = await Promise.all(
+      Array.from({ length: 6 }, () => getPublicDataset(reference, client)),
+    );
+    expect(cold.every((item) => item?.key.id === reference.id)).toBe(true);
+    expect(fixture.receipts.rpcByName["portal_get_dataset_v2"]).toBe(1);
+
+    const warm = await getPublicDataset(reference, client);
+    expect(warm?.key.id).toBe(reference.id);
+    expect(fixture.receipts.rpcByName["portal_get_dataset_v2"]).toBe(1);
+
+    const detailConsumers = events.filter(
+      (event) => event.routeFamily === "dataset_detail" && event.eventKind === "consumer",
+    );
+    expect(detailConsumers.filter((event) => event.cacheOutcome === "origin")).toHaveLength(1);
+    expect(detailConsumers.filter((event) => event.cacheOutcome === "coalesced")).toHaveLength(5);
+    expect(detailConsumers.at(-1)).toMatchObject({
+      cacheOutcome: "cache",
+      cacheSource: "instance",
+      cacheHit: true,
+    });
   });
 });

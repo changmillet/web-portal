@@ -160,4 +160,38 @@ describe("Portal signed LCIA client", () => {
       }),
     ).toThrow("Invalid string");
   });
+
+  it("returns temporarily_unavailable when LCIA environment or HMAC signing fails", async () => {
+    const rawBody = new TextEncoder().encode(JSON.stringify(input));
+    vi.stubEnv("PORTAL_EDGE_HMAC_SECRET", "");
+    vi.stubEnv("PORTAL_EDGE_KEY_ID", "");
+    try {
+      await expect(queryPublishedLciaRaw(rawBody)).resolves.toEqual({
+        status: "temporarily_unavailable",
+        data: null,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    const fetchImplementation = vi.fn<typeof fetch>();
+    await expect(
+      queryPublishedLciaRaw(rawBody, {
+        environment: { ...environment, secret: "c2hvcnQ" },
+        fetchImplementation,
+        nonce: () => hmacFixture.nonce,
+      }),
+    ).resolves.toEqual({ status: "temporarily_unavailable", data: null });
+    expect(fetchImplementation).not.toHaveBeenCalled();
+
+    await expect(
+      queryPublishedLciaRaw(rawBody, {
+        environment,
+        fetchImplementation: vi.fn<typeof fetch>(async () =>
+          Response.json({ code: "invalid_cursor" }, { status: 400 }),
+        ),
+        nonce: () => hmacFixture.nonce,
+      }),
+    ).rejects.toBeInstanceOf(PortalLciaInputError);
+  });
 });

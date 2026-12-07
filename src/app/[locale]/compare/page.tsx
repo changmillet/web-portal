@@ -24,7 +24,7 @@ import { localizedMetadata } from "@/lib/seo";
 import { getPublicDataset } from "@/server/data/catalog";
 import { PortalDataError } from "@/server/data/supabase-rpc";
 import { getComparablePublishedLciaValues } from "@/server/lcia/compare";
-import { queryPublishedLcia } from "@/server/lcia/client";
+import { PortalLciaInputError, queryPublishedLcia } from "@/server/lcia/client";
 
 export async function generateMetadata({
   params,
@@ -80,23 +80,27 @@ export default async function ComparePage({
   // the independent, exact-version/publication compatibility gate below.
   const firstDataset = datasets[0];
   if (ids.length >= 2 && firstDataset?.capabilities.lciaVisible) {
-    const response = await queryPublishedLcia({
-      mode: "process_all_impacts",
-      processRefs: [{ id: firstDataset.key.id, version: firstDataset.key.version }],
-      impactCategoryId: null,
-      cursor: null,
-      limit: 50,
-    });
-    if (response.status === "available") {
-      const mapped = mapLciaPage(response.data, locale, ids[0]!);
-      if (mapped.status === "available") {
-        impactOptions = [
-          ...new Map(
-            mapped.rows.map((row) => [row.impactId, { id: row.impactId, name: row.impactName }]),
-          ).values(),
-        ];
-        moreImpacts = Boolean(response.data.nextCursor);
+    try {
+      const response = await queryPublishedLcia({
+        mode: "process_all_impacts",
+        processRefs: [{ id: firstDataset.key.id, version: firstDataset.key.version }],
+        impactCategoryId: null,
+        cursor: null,
+        limit: 50,
+      });
+      if (response.status === "available") {
+        const mapped = mapLciaPage(response.data, locale, ids[0]!);
+        if (mapped.status === "available") {
+          impactOptions = [
+            ...new Map(
+              mapped.rows.map((row) => [row.impactId, { id: row.impactId, name: row.impactName }]),
+            ).values(),
+          ];
+          moreImpacts = Boolean(response.data.nextCursor);
+        }
       }
+    } catch (error) {
+      if (!(error instanceof PortalLciaInputError)) throw error;
     }
   }
   if (impactCategoryId && shouldRequestComparableLcia(impactCategoryId, candidates, datasets)) {
@@ -104,13 +108,17 @@ export default async function ComparePage({
       id: dataset!.key.id,
       version: dataset!.key.version,
     }));
-    const lcia = await getComparablePublishedLciaValues({ impactCategoryId, processRefs });
-    if (lcia.status === "available") {
-      const mapped = applyComparableLcia(candidates, datasets, lcia.data, locale);
-      if (mapped) {
-        candidates = mapped.candidates;
-        numericContext = mapped.context;
+    try {
+      const lcia = await getComparablePublishedLciaValues({ impactCategoryId, processRefs });
+      if (lcia.status === "available") {
+        const mapped = applyComparableLcia(candidates, datasets, lcia.data, locale);
+        if (mapped) {
+          candidates = mapped.candidates;
+          numericContext = mapped.context;
+        }
       }
+    } catch (error) {
+      if (!(error instanceof PortalLciaInputError)) throw error;
     }
   }
 

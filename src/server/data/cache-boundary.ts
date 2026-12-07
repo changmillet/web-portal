@@ -29,7 +29,14 @@ const nextBoundary: PortalCacheBoundary = {
       revalidate: revalidateSeconds,
       tags: [...tags],
     });
-    return await cached();
+    try {
+      return await cached();
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("incrementalCache missing")) {
+        return await loader();
+      }
+      throw error;
+    }
   },
 };
 

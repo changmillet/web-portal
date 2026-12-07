@@ -155,4 +155,59 @@ describe("bounded public shortlist summaries", () => {
       false,
     );
   });
+
+  it("coalesces concurrent collection summary reads via the shared coordinator without letting one abort cancel siblings", async () => {
+    const uniqueRef = `${crypto.randomUUID()}@01.00.000`;
+    const uniqueId = uniqueRef.split("@")[0]!;
+    const requestInput = {
+      locale: "en" as const,
+      items: [{ kind: "process" as const, ref: uniqueRef }],
+    };
+    vi.stubEnv("PORTAL_DATA_BRANDS", "tiangong_lca");
+    vi.stubEnv("SUPABASE_URL", `https://portal-${crypto.randomUUID()}.supabase.co`);
+    vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_abcdefghijklmnopqrstuvwxyz");
+
+    let releaseFetch!: () => void;
+    const fetchGate = new Promise<void>((resolve) => {
+      releaseFetch = resolve;
+    });
+    let fetchCalls = 0;
+    let fetchAborted = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_target, init) => {
+      fetchCalls += 1;
+      init?.signal?.addEventListener("abort", () => {
+        fetchAborted = true;
+      });
+      await fetchGate;
+      return Response.json(dataset("process", uniqueId));
+    });
+
+    try {
+      const firstController = new AbortController();
+      const secondController = new AbortController();
+
+      const firstPromise = resolveCollectionSummaries(requestInput, firstController.signal);
+      const secondPromise = resolveCollectionSummaries(requestInput, secondController.signal);
+
+      // Wait a microtask so both requests join the singleflight coordinator.
+      await Promise.resolve();
+      firstController.abort();
+      const firstResult = await firstPromise;
+      expect(firstResult.items[0]?.status).toBe("temporarily_unavailable");
+
+      releaseFetch();
+      const secondResult = await secondPromise;
+      expect(secondResult.items[0]?.status).toBe("resolved");
+      expect(fetchAborted).toBe(false);
+      expect(fetchCalls).toBe(1);
+
+      // A follow-up request hits the 30s bounded instance cache instead of re-fetching origin.
+      const cachedResult = await resolveCollectionSummaries(requestInput, signal());
+      expect(cachedResult.items[0]?.status).toBe("resolved");
+      expect(fetchCalls).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    }
+  });
 });

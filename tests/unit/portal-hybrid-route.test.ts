@@ -288,8 +288,48 @@ describe("Portal Hybrid same-origin BFF", () => {
       query,
       logger: vi.fn<PortalTelemetryLogger>(),
     });
-    const response = await handler(request(input, { origin: "https://attacker.example" }));
-    expect(response.status).toBe(403);
+    const forbiddenHeaders: Record<string, string>[] = [
+      { origin: "https://attacker.example" },
+      { origin: "null" },
+      { "sec-fetch-site": "cross-site" },
+      { "sec-fetch-site": "same-site" },
+    ];
+    for (const headers of forbiddenHeaders) {
+      const response = await handler(request(input, headers));
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toEqual({ code: "cross_origin_request" });
+    }
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("cancels chunked bodies exceeding 32 KiB before parsing or calling upstreams", async () => {
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(16 * 1024));
+        controller.enqueue(new Uint8Array(16 * 1024));
+        controller.enqueue(new Uint8Array([1]));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const query = vi.fn<typeof queryPortalHybridRaw>();
+    const handler = createPortalHybridPostHandler({
+      query,
+      logger: vi.fn<PortalTelemetryLogger>(),
+    });
+    const chunked = new Request("https://portal.example/internal/hybrid", {
+      method: "POST",
+      body: stream,
+      headers: { "content-type": "application/json" },
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+
+    const response = await handler(chunked);
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({ code: "body_too_large" });
+    expect(cancelled).toBe(true);
     expect(query).not.toHaveBeenCalled();
   });
 });

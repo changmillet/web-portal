@@ -21,8 +21,8 @@ checkPaths:
   - tests/e2e/r0-compat.spec.ts
   - tests/fixtures/hmac/**
 lastReviewedAt: 2026-12-07
-lastReviewedCommit: 28bd7ce8fece478ce0ffe46afefd8234ef0b34c5
-lastReviewedNote: "Portal #231: reviewed /r0-compat/hmac hardening (forced 503 in production, same-origin/host/JSON validation, 4 KiB streaming body bound, redirect:error, and 64 KiB upstream response bound) while preserving the disabled-by-default R0 fixture contract, CSP/ISR, rendering, and hosted evidence boundaries."
+lastReviewedCommit: 56f44a5576f8ec979739804ca7a209de95e1bab5
+lastReviewedNote: "Portal #233: reviewed scoped client i18n messages in [locale]/layout.tsx and unified shared same-origin/JSON/streaming-cap request guard on /r0-compat/hmac and /internal/* routes; existing CSP/ISR, rendering, disabled-by-default probe contract, and hosted evidence boundaries remain unchanged."
 related:
   - ../design-plan.md
   - ../../AGENTS.md

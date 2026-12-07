@@ -124,8 +124,13 @@ export default async function SearchPage({
     ["process", "flow", "region"].includes(rawSearchParams.explore)
       ? rawSearchParams.explore
       : parsedSearch.kind;
-  if (dimension === "process" || dimension === "flow")
-    parsedSearch = { ...parsedSearch, kind: dimension };
+  if (dimension === "process" || dimension === "flow") {
+    const filters =
+      dimension === "flow" && parsedSearch.filters.processSubtype !== undefined
+        ? (({ processSubtype: _removed, ...rest }) => rest)(parsedSearch.filters)
+        : parsedSearch.filters;
+    parsedSearch = { ...parsedSearch, kind: dimension, filters };
+  }
   const aggregateView = dimension === "region";
   const query = parsedSearch.query;
   const hasQuery =

@@ -10,7 +10,10 @@ import type {
   searchPublicBrowse,
   getPublicBrowseFacets,
 } from "@/server/data/navigation";
-import { publicNavigationBranchesSchema } from "@/server/contracts/navigation";
+import {
+  navigationInputSchema,
+  publicNavigationBranchesSchema,
+} from "@/server/contracts/navigation";
 import catalogFixture from "../fixtures/portal/catalog-v1.json";
 import enMessages from "../../src/i18n/messages/en.json";
 import type {
@@ -18,6 +21,7 @@ import type {
   searchPublicFlows,
   searchPublicProcesses,
 } from "@/server/data/catalog";
+import { catalogSearchInputSchema, facetInputSchema } from "@/server/contracts/input";
 import { publicFacetsSchema, publicSearchPageSchema } from "@/server/contracts/portal";
 
 type Translator = (key: string, values?: Record<string, string | number>) => string;
@@ -284,6 +288,59 @@ describe("Search page sidebar state (Portal #46)", () => {
       screen.getByRole("heading", { name: enMessages.CatalogReference.catalog, level: 1 }),
     ).toBeInTheDocument();
     expect(document.querySelector('input[name="geo"]')).toHaveValue("cn");
+  });
+
+  it("clears processSubtype when explore=flow overrides kind from process to flow (#68)", async () => {
+    const flowSearchPage = publicSearchPageSchema.parse({
+      ...catalogFixture.search,
+      kind: "flow",
+      items: [
+        {
+          ...catalogFixture.search.items[0]!,
+          key: {
+            kind: "flow",
+            id: "22222222-2222-2222-2222-222222222222",
+            version: "01.00.000",
+          },
+          names: [{ language: "en", value: "Carbon dioxide" }],
+        },
+      ],
+    });
+    catalogMocks.searchPublicFlows.mockResolvedValue(flowSearchPage);
+    catalogMocks.getPublicFacets.mockResolvedValue(
+      publicFacetsSchema.parse({ ...catalogFixture.facets, kind: "flow" }),
+    );
+
+    await renderSearchPage({
+      v: "1",
+      kind: "process",
+      subtype: "unit_process",
+      explore: "flow",
+      refine: "1",
+    });
+
+    expect(catalogMocks.searchPublicProcesses).not.toHaveBeenCalled();
+    expect(catalogMocks.searchPublicFlows).toHaveBeenCalledTimes(1);
+    const flowInput = catalogMocks.searchPublicFlows.mock.calls[0]![0];
+    expect(flowInput.filters).toEqual({});
+    expect(catalogSearchInputSchema.safeParse({ ...flowInput, kind: "flow" }).success).toBe(true);
+
+    expect(navigationMocks.getPublicNavigationBranches).toHaveBeenCalledTimes(1);
+    const navInput = navigationMocks.getPublicNavigationBranches.mock.calls[0]![0];
+    expect(navInput.kind).toBe("flow");
+    expect(navInput.filters).toEqual({});
+    expect(navigationInputSchema.safeParse(navInput).success).toBe(true);
+
+    expect(catalogMocks.getPublicFacets).toHaveBeenCalledTimes(1);
+    const facetInput = catalogMocks.getPublicFacets.mock.calls[0]![0];
+    expect(facetInput.kind).toBe("flow");
+    expect(facetInput.filters).toEqual({});
+    expect(facetInputSchema.safeParse(facetInput).success).toBe(true);
+
+    expect(screen.getByRole("link", { name: "Carbon dioxide" })).toBeInTheDocument();
+    expect(screen.queryByText(searchDictionary.unavailableDescription)).not.toBeInTheDocument();
+    expect(document.querySelector('input[name="subtype"]')).toBeNull();
+    expect(screen.queryByText(new RegExp(searchDictionary.processSubtype, "u"))).toBeNull();
   });
 });
 

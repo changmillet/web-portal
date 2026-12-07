@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { PortalHybridSearchRequest } from "@/lib/hybrid-request";
+import { readSameOriginJsonBody } from "@/server/bff-request";
 import {
   portalHybridBffResponseSchema,
   type PortalHybridFallbackReason,
@@ -24,65 +25,6 @@ import {
 } from "@/server/telemetry/logger";
 
 const maximumBodyBytes = 32 * 1024;
-
-class PortalBodyTooLargeError extends Error {}
-
-async function readBoundedBody(request: Request): Promise<Uint8Array> {
-  if (!request.body) return new Uint8Array();
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.byteLength;
-      if (totalBytes > maximumBodyBytes) {
-        try {
-          await reader.cancel();
-        } catch {
-          // The bounded read has already failed closed.
-        }
-        throw new PortalBodyTooLargeError();
-      }
-      const stableChunk = new Uint8Array(value.byteLength);
-      stableChunk.set(value);
-      chunks.push(stableChunk);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const body = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return body;
-}
-
-function expectedOrigin(request: Request): string | null {
-  const configuredSiteUrl = process.env.SITE_URL;
-  try {
-    if (configuredSiteUrl) {
-      const siteUrl = new URL(configuredSiteUrl);
-      const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(siteUrl.hostname);
-      if (
-        (siteUrl.protocol !== "https:" && !(siteUrl.protocol === "http:" && loopback)) ||
-        siteUrl.username !== "" ||
-        siteUrl.password !== ""
-      ) {
-        return null;
-      }
-      return siteUrl.origin;
-    }
-    return new URL(request.url).origin;
-  } catch {
-    return null;
-  }
-}
 
 function jsonResponse(body: Record<string, unknown>, status: number, correlationId: string) {
   return Response.json(body, {
@@ -157,76 +99,25 @@ export function createPortalHybridPostHandler(dependencies: PortalHybridRouteDep
       return jsonResponse(body, httpStatus, correlationId);
     };
 
-    const origin = request.headers.get("origin");
-    if (origin !== null) {
-      const allowedOrigin = expectedOrigin(request);
-      try {
-        if (!allowedOrigin || new URL(origin).origin !== allowedOrigin) {
-          return respond(
-            { code: "cross_origin_request" },
-            403,
-            "rejected",
-            "cross_origin_request",
-            0,
-            "portal_bff",
-          );
-        }
-      } catch {
-        return respond(
-          { code: "cross_origin_request" },
-          403,
-          "rejected",
-          "cross_origin_request",
-          0,
-          "portal_bff",
-        );
-      }
-    }
-
-    const contentType = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
-    if (contentType !== "application/json") {
+    const bodyResult = await readSameOriginJsonBody(request, {
+      maximumBytes: maximumBodyBytes,
+    });
+    if (!bodyResult.ok) {
       return respond(
-        { code: "invalid_request" },
-        415,
+        { code: bodyResult.code },
+        bodyResult.status,
         "rejected",
-        "unsupported_media_type",
+        bodyResult.errorCode,
         0,
         "portal_bff",
       );
     }
 
-    const declaredLength = request.headers.get("content-length");
-    if (
-      declaredLength !== null &&
-      /^\d+$/u.test(declaredLength) &&
-      Number(declaredLength) > maximumBodyBytes
-    ) {
-      return respond(
-        { code: "body_too_large" },
-        413,
-        "rejected",
-        "body_too_large",
-        0,
-        "portal_bff",
-      );
-    }
-
-    let rawBody: Uint8Array;
+    const rawBody = bodyResult.rawBody;
     let input: PortalHybridSearchRequest;
     try {
-      rawBody = await readBoundedBody(request);
       input = parsePortalHybridRequestBody(rawBody);
-    } catch (error) {
-      if (error instanceof PortalBodyTooLargeError) {
-        return respond(
-          { code: "body_too_large" },
-          413,
-          "rejected",
-          "body_too_large",
-          0,
-          "portal_bff",
-        );
-      }
+    } catch {
       return respond(
         { code: "invalid_request" },
         400,
@@ -376,10 +267,7 @@ export function createPortalHybridPostHandler(dependencies: PortalHybridRouteDep
         payload.data.items.length,
         "portal_edge_hybrid",
       );
-    } catch (error) {
-      if (!(error instanceof PortalDataError)) {
-        // Unexpected fallback errors are still collapsed to one public failure.
-      }
+    } catch {
       return respond(
         { code: "hybrid_fallback_unavailable" },
         503,

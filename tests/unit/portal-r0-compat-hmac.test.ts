@@ -147,6 +147,44 @@ describe("/r0-compat/hmac probe route hardening", () => {
     expect(cancelled).toBe(true);
     expect(pulls).toBeLessThan(10);
     expect(fetchSpy).not.toHaveBeenCalled();
+
+    const declaredOversized = await POST(
+      makeRequest(JSON.stringify({ probe: true }), {
+        "content-type": "application/json",
+        "content-length": "4097",
+        origin: "https://portal.example",
+        "sec-fetch-site": "same-origin",
+      }),
+    );
+    expect(declaredOversized.status).toBe(413);
+    expect(await declaredOversized.json()).toEqual({ code: "body_too_large" });
+
+    const bufferedOversized = await POST(
+      makeRequest(JSON.stringify({ padding: "a".repeat(5000) }), {
+        "content-type": "application/json",
+        origin: "https://portal.example",
+        "sec-fetch-site": "same-origin",
+      }),
+    );
+    expect(bufferedOversized.status).toBe(413);
+    expect(await bufferedOversized.json()).toEqual({ code: "body_too_large" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns 503 r0_hmac_fixture_unavailable when upstream fetch fails", async () => {
+    stubConfiguredEnv();
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("upstream refused"));
+
+    const response = await POST(
+      makeRequest(JSON.stringify({ probe: true }), {
+        "content-type": "application/json",
+        origin: "https://portal.example",
+        "sec-fetch-site": "same-origin",
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ code: "r0_hmac_fixture_unavailable" });
   });
 
   it("forwards fixed application/json with redirect:error and bounds upstream response bytes", async () => {

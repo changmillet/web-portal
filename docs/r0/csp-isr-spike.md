@@ -21,8 +21,8 @@ checkPaths:
   - src/app/r0-compat/**
   - tests/e2e/r0-compat.spec.ts
 lastReviewedAt: 2026-12-07
-lastReviewedCommit: 28bd7ce8fece478ce0ffe46afefd8234ef0b34c5
-lastReviewedNote: "Portal #231: reviewed /r0-compat/hmac probe route hardening; strict CSP, performance CSP, ISR, Streaming, and reopen conditions remain unchanged."
+lastReviewedCommit: 56f44a5576f8ec979739804ca7a209de95e1bab5
+lastReviewedNote: "Portal #233: reviewed scoped client i18n payload in [locale]/layout.tsx and shared BFF guard reuse on /r0-compat/hmac; strict CSP, enforcing performance CSP, ISR, Streaming, and reopen conditions remain unchanged."
 related:
   - compatibility-matrix.md
   - ../design-plan.md

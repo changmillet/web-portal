@@ -1,5 +1,8 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { clientMessageNamespaces, pickClientMessages } from "@/i18n/client-messages";
 import de from "@/i18n/messages/de.json";
 import en from "@/i18n/messages/en.json";
 import fr from "@/i18n/messages/fr.json";
@@ -73,5 +76,43 @@ describe("four-locale public product contract", () => {
     for (const messages of [zhCn, en, de, fr]) {
       expect(scalarValues(messages).filter((value) => forbidden.test(value))).toEqual([]);
     }
+  });
+
+  it("serializes only the exact client-used namespaces into NextIntlClientProvider (#69)", () => {
+    const srcRoot = resolve("src");
+    const storybookOnlyPrefix = join("components", "brand", "lifecycle");
+    const discovered = new Set<string>();
+
+    function visit(directory: string) {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const full = join(directory, entry.name);
+        if (entry.isDirectory()) {
+          visit(full);
+          continue;
+        }
+        if (!/\.(?:ts|tsx)$/u.test(entry.name)) continue;
+        const rel = relative(srcRoot, full);
+        if (rel.startsWith(storybookOnlyPrefix)) continue;
+        const source = readFileSync(full, "utf8");
+        if (!source.includes("next-intl")) continue;
+        const calls = source.matchAll(/\buseTranslations\s*\(([^)]*)\)/gu);
+        for (const match of calls) {
+          const argument = match[1]?.trim() ?? "";
+          const literal = argument.match(/^["']([A-Za-z0-9_]+)["']$/u);
+          expect(
+            literal,
+            `Expected static namespace literal in useTranslations(...) inside src/${rel}, got: ${argument}`,
+          ).not.toBeNull();
+          discovered.add(literal![1]!);
+        }
+      }
+    }
+
+    visit(srcRoot);
+    expect([...discovered].sort()).toEqual([...clientMessageNamespaces].sort());
+
+    const picked = pickClientMessages(en);
+    expect(Object.keys(picked).sort()).toEqual([...clientMessageNamespaces].sort());
+    expect(Object.keys(picked).length).toBeLessThan(Object.keys(en).length);
   });
 });

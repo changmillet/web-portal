@@ -20,9 +20,9 @@ checkPaths:
   - edgeone.json
   - src/app/r0-compat/**
   - tests/e2e/r0-compat.spec.ts
-lastReviewedAt: 2026-11-29
-lastReviewedCommit: 5fe98c90e50615d4e7360923f74340278334b92d
-lastReviewedNote: "Portal #187: reviewed the disabled-by-default server-only withdrawal relay, public IndexNow file and credential-leak checks. Existing rendering, CSP/ISR, brand and UI boundaries remain unchanged; exact hosted feed activation remains a separate acceptance gate."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 28bd7ce8fece478ce0ffe46afefd8234ef0b34c5
+lastReviewedNote: "Portal #231: reviewed /r0-compat/hmac probe route hardening; strict CSP, performance CSP, ISR, Streaming, and reopen conditions remain unchanged."
 related:
   - compatibility-matrix.md
   - ../design-plan.md

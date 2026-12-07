@@ -122,6 +122,8 @@ type PortalRpcClientOptions = {
 const boundedFamilies = new Set<PortalTelemetryEvent["routeFamily"]>([
   "catalog_search",
   "catalog_facets",
+  "dataset_detail",
+  "sitemap",
 ]);
 
 function emitOriginTelemetry(

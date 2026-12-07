@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { ShieldAlertIcon } from "lucide-react";
 import { FeedbackLink as Link } from "@/components/shell/feedback-link";
 import { getTranslations } from "next-intl/server";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { safePublicCursor } from "@/features/catalog/cursor";
 import { normalizedDatasetRouteRef } from "@/features/catalog/exact-ref";
@@ -12,6 +14,7 @@ import { VersionsPanel } from "@/features/catalog/versions-panel";
 import { isPortalLocale, localePath } from "@/i18n/routing";
 import { absolutePortalUrl, localizedMetadata } from "@/lib/seo";
 import { listPublicDatasetVersions } from "@/server/data/catalog";
+import { PortalDataError } from "@/server/data/supabase-rpc";
 
 export async function generateMetadata({
   params,
@@ -54,13 +57,20 @@ export default async function FlowVersionsPage({
   const cursor = safePublicCursor((await searchParams).cursor);
   const dataset = await resolvePublicDataset("flow", locale, ref);
   const routeRef = normalizedDatasetRouteRef(dataset.key, ref);
-  const page = await listPublicDatasetVersions({
-    cursor,
-    id: dataset.key.id,
-    kind: "flow",
-    limit: 50,
-  });
-  const rows = mapVersions(page, locale);
+  let page: Awaited<ReturnType<typeof listPublicDatasetVersions>> | null = null;
+  let versionsUnavailable = false;
+  try {
+    page = await listPublicDatasetVersions({
+      cursor,
+      id: dataset.key.id,
+      kind: "flow",
+      limit: 50,
+    });
+  } catch (error) {
+    if (!(error instanceof PortalDataError)) throw error;
+    versionsUnavailable = true;
+  }
+  const rows = page ? mapVersions(page, locale) : [];
   const [t, common] = await Promise.all([
     getTranslations({ locale, namespace: "Detail" }),
     getTranslations({ locale, namespace: "Common" }),
@@ -74,15 +84,23 @@ export default async function FlowVersionsPage({
         </h2>
         <p className="text-muted-foreground">{t("versionsDescription")}</p>
       </header>
-      <VersionsPanel
-        locale={locale}
-        labels={{ view: common("viewVersion"), current: t("currentVersion") }}
-        currentRef={`${dataset.key.id}@${dataset.key.version}`}
-        emptyDescription={t("versionsEmpty")}
-        emptyTitle={t("versionsTitle")}
-        rows={rows}
-      />
-      {page.nextCursor ? (
+      {versionsUnavailable ? (
+        <Alert>
+          <ShieldAlertIcon aria-hidden="true" />
+          <AlertTitle>{common("errorTitle")}</AlertTitle>
+          <AlertDescription>{common("errorDescription")}</AlertDescription>
+        </Alert>
+      ) : (
+        <VersionsPanel
+          locale={locale}
+          labels={{ view: common("viewVersion"), current: t("currentVersion") }}
+          currentRef={`${dataset.key.id}@${dataset.key.version}`}
+          emptyDescription={t("versionsEmpty")}
+          emptyTitle={t("versionsTitle")}
+          rows={rows}
+        />
+      )}
+      {page?.nextCursor ? (
         <nav aria-label={common("next")} className="flex justify-end">
           <Button asChild variant="outline">
             <Link

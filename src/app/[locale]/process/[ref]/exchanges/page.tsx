@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { ShieldAlertIcon } from "lucide-react";
 import { FeedbackLink as Link } from "@/components/shell/feedback-link";
 import { getTranslations } from "next-intl/server";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { safePublicCursor } from "@/features/catalog/cursor";
 import { normalizedDatasetRouteRef } from "@/features/catalog/exact-ref";
@@ -12,6 +14,7 @@ import { resolvePublicDataset } from "@/features/catalog/resolve-public-dataset"
 import { isPortalLocale, localePath } from "@/i18n/routing";
 import { absolutePortalUrl, localizedMetadata } from "@/lib/seo";
 import { listPublicProcessExchanges, getPublicFlowLinkEligibility } from "@/server/data/catalog";
+import { PortalDataError } from "@/server/data/supabase-rpc";
 
 export async function generateMetadata({
   params,
@@ -56,20 +59,32 @@ export default async function ProcessExchangesPage({
   const cursor = safePublicCursor((await searchParams).cursor);
   const dataset = await resolvePublicDataset("process", locale, ref);
   const routeRef = normalizedDatasetRouteRef(dataset.key, ref);
-  const page = dataset.capabilities.exchangesVisible
-    ? await listPublicProcessExchanges({
+  let page: Awaited<ReturnType<typeof listPublicProcessExchanges>> = null;
+  let exchangesUnavailable = false;
+  if (dataset.capabilities.exchangesVisible) {
+    try {
+      page = await listPublicProcessExchanges({
         cursor,
         exchangeKind: "all",
         limit: 50,
         processId: dataset.key.id,
         processVersion: dataset.key.version,
-      })
-    : null;
-  const linkableFlowRefs = page
-    ? await getPublicFlowLinkEligibility(
+      });
+    } catch (error) {
+      if (!(error instanceof PortalDataError)) throw error;
+      exchangesUnavailable = true;
+    }
+  }
+  let linkableFlowRefs: ReadonlySet<string> = new Set();
+  if (page) {
+    try {
+      linkableFlowRefs = await getPublicFlowLinkEligibility(
         page.rows.map((row) => ({ id: row.flow.id, version: row.flow.version })),
-      )
-    : new Set<string>();
+      );
+    } catch (error) {
+      if (!(error instanceof PortalDataError)) throw error;
+    }
+  }
   const rows = page
     ? mapExchangePage(page, locale, `${dataset.key.id}@${dataset.key.version}`, linkableFlowRefs)
     : [];
@@ -86,26 +101,34 @@ export default async function ProcessExchangesPage({
         </h2>
         <p className="text-muted-foreground">{t("exchangesDescription")}</p>
       </header>
-      <ExchangesPanel
-        locale={locale}
-        caption={t("exchangesDescription")}
-        emptyDescription={t("exchangesEmpty")}
-        emptyTitle={t("exchangesTitle")}
-        labels={{
-          amount: t("value"),
-          context: t("exchangeContext"),
-          direction: t("direction"),
-          flow: t("relatedFlow"),
-          functionalUnit: t("functionalUnit"),
-          kind: t("exchangeKind"),
-          no: t("no"),
-          policy: t("policyVersion"),
-          process: common("process"),
-          quantitativeReference: t("quantitativeReference"),
-          yes: t("yes"),
-        }}
-        rows={rows}
-      />
+      {exchangesUnavailable ? (
+        <Alert>
+          <ShieldAlertIcon aria-hidden="true" />
+          <AlertTitle>{common("errorTitle")}</AlertTitle>
+          <AlertDescription>{common("errorDescription")}</AlertDescription>
+        </Alert>
+      ) : (
+        <ExchangesPanel
+          locale={locale}
+          caption={t("exchangesDescription")}
+          emptyDescription={t("exchangesEmpty")}
+          emptyTitle={t("exchangesTitle")}
+          labels={{
+            amount: t("value"),
+            context: t("exchangeContext"),
+            direction: t("direction"),
+            flow: t("relatedFlow"),
+            functionalUnit: t("functionalUnit"),
+            kind: t("exchangeKind"),
+            no: t("no"),
+            policy: t("policyVersion"),
+            process: common("process"),
+            quantitativeReference: t("quantitativeReference"),
+            yes: t("yes"),
+          }}
+          rows={rows}
+        />
+      )}
       {page?.nextCursor ? (
         <nav aria-label={common("next")} className="flex justify-end">
           <Button asChild variant="outline">

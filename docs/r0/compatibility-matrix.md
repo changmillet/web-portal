@@ -20,9 +20,9 @@ checkPaths:
   - src/app/r0-compat/**
   - tests/e2e/r0-compat.spec.ts
   - tests/fixtures/hmac/**
-lastReviewedAt: 2026-11-29
-lastReviewedCommit: 5fe98c90e50615d4e7360923f74340278334b92d
-lastReviewedNote: "Portal #187: reviewed the disabled-by-default server-only withdrawal relay, public IndexNow file and credential-leak checks. Existing rendering, CSP/ISR, brand and UI boundaries remain unchanged; exact hosted feed activation remains a separate acceptance gate."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 28bd7ce8fece478ce0ffe46afefd8234ef0b34c5
+lastReviewedNote: "Portal #231: reviewed /r0-compat/hmac hardening (forced 503 in production, same-origin/host/JSON validation, 4 KiB streaming body bound, redirect:error, and 64 KiB upstream response bound) while preserving the disabled-by-default R0 fixture contract, CSP/ISR, rendering, and hosted evidence boundaries."
 related:
   - ../design-plan.md
   - ../../AGENTS.md

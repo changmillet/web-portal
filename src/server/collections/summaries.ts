@@ -7,21 +7,37 @@ import { collectionSummaryResponseSchema } from "@/lib/collection-summaries";
 import { getPublicDataset } from "@/server/data/catalog";
 import { createPortalRpcClient } from "@/server/data/supabase-rpc";
 
+function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    promise.catch(() => undefined);
+    return Promise.reject(new Error("aborted"));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      promise.catch(() => undefined);
+      reject(new Error("aborted"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
 export async function resolveCollectionSummaries(
   input: CollectionSummaryRequest,
   signal: AbortSignal,
   lookup?: typeof getPublicDataset,
 ): Promise<{ items: CollectionSummaryResult[] }> {
-  const client = lookup
-    ? undefined
-    : createPortalRpcClient({
-        locale: input.locale,
-        fetchImplementation: (target, init) =>
-          fetch(target, {
-            ...init,
-            signal: AbortSignal.any([signal, ...(init?.signal ? [init.signal] : [])]),
-          }),
-      });
+  // Never bind a single request's abort signal to the shared singleflight origin fetch.
+  const client = lookup ? undefined : createPortalRpcClient({ locale: input.locale });
   const read = lookup ?? ((identity) => getPublicDataset(identity, client));
   const jobs = input.items.flatMap((item, index) =>
     (item.kind ? [item.kind] : (["process", "flow"] as const)).map((kind) => ({
@@ -43,7 +59,10 @@ export async function resolveCollectionSummaries(
           continue;
         }
         try {
-          const dataset = await read({ kind: job.kind, ...parseExactDatasetRef(job.ref)! });
+          const dataset = await raceWithAbort(
+            read({ kind: job.kind, ...parseExactDatasetRef(job.ref)! }),
+            signal,
+          );
           if (dataset) {
             // The public facade binds kind/id/version and validates its closed DTO.
             if (

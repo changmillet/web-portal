@@ -22,9 +22,9 @@ checkPaths:
   - scripts/**
   - contracts/database-engine/portal/**
   - edgeone.json
-lastReviewedAt: 2026-12-01
-lastReviewedCommit: 98809606d3babee3c442488293d2fa2d14b5ffe7
-lastReviewedNote: "Portal #221: added four new TianGong-only Database & Methodology deep links (modeling-rules, data-quality, lcia-methods, reading-a-dataset) in public-resources.ts, methodology-overview.tsx, four-locale dictionaries, unit/Storybook/E2E tests while preserving Atlas brand isolation (zero tiangong references or #deep-docs on Atlas), read-only boundaries, and accessibility contracts."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 28bd7ce8fece478ce0ffe46afefd8234ef0b34c5
+lastReviewedNote: "Portal #231: hardened SSR LCIA/compare/exchanges/versions failure handling, tightened /r0-compat/hmac (production disablement, same-origin/host check, streaming 4 KiB request limit, redirect:error, bounded upstream response), and routed dataset_detail and sitemap reads through readCoordinator; anonymous read-only boundaries, 60s visibility SLA, and sitemap no-store upstream semantics remain intact."
 related:
   - docs/ui-system.md
   - docs/development.md
@@ -931,7 +931,7 @@ Edge 负责逐项确认历史公开、当前撤回及 HTTP 404 证明，并校�
 | --- | --- | --- |
 | 经验证的共享 CDN | hash 静态资源、构建产物，以及显式启用后的 sitemap XML | 不缓存 Search 或详情动态 HTML，不判断数据可见性；未证明同步 revalidate/no-stale 时不得缓存 sitemap |
 | Next Route/Data Cache | 首页/目录 ISR、详情 DTO、Exchange 页、LCIA，以及页面发起的 public lexical Search/facet RPC 30 秒短缓存与 request dedupe | 不缓存用户/团队数据、Hybrid 原文或 sitemap manifest/shard RPC；Search tag 只含固定 family/kind，不含 query/filter |
-| 有界读协调器与实例缓存（`src/server/data/read-coordinator.ts`、`instance-cache.ts`） | 昂贵 Search/Facets/navigation 读的同参并发合并、实例内准入、失败冷却，以及"超过 30 秒窗口即等待受控回源或返回暂不可用"的可见性铁律；Next 命中优先，loader 内以 256 条/16 MiB 上限补齐实例内成功结果复用；stale 后台刷新同样走应用 loader | 不是跨实例共享缓存或全局限流，多实例总上限会随实例数增加；实例层不实现 Next tag/path invalidation；不缓存失败或延长 loadedAt；不把 key/原 query/UUID 写入日志；详情/版本/LCIA/sitemap 与首页 ISR 调用点仍走原 fetch 缓存路径（首页因 `no-store` 回源会破坏静态渲染而显式保留 legacy 边界） |
+| 有界读协调器与实例缓存（`src/server/data/read-coordinator.ts`、`instance-cache.ts`） | 昂贵 Search/Facets/navigation 与 `dataset_detail`（含详情/对比/收藏摘要）读的同参并发合并、实例内准入、失败冷却与"超过窗口即等待受控回源或返回暂不可用"的可见性铁律；Next 命中优先，loader 内以 256 条/16 MiB 上限补齐最长 30 秒实例内成功结果复用；stale 后台刷新同样走应用 loader；`sitemap` manifest/shard 走 `no-store` 同参并发合并、并发上限与失败冷却（不进 Next Data Cache 或 16 MiB 实例缓存） | 不是跨实例共享缓存或全局限流，多实例总上限会随实例数增加；实例层不实现 Next tag/path invalidation；不缓存失败或延长 loadedAt；不把 key/原 query/UUID 写入日志；版本/Exchanges/LCIA 与首页 ISR 调用点仍走原 fetch 缓存路径（首页因 `no-store` 回源会破坏静态渲染而显式保留 legacy 边界） |
 | Edge Redis | HMAC nonce、route budget、concurrency lease，以及 Hybrid rewrite/embedding/公共结果的 hash-key 短缓存 | 不缓存页面 HTML、候选集或 Database 权限事实；不决定数据可见性 |
 
 | 内容 | 策略 | 最大陈旧时间 |

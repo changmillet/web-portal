@@ -142,10 +142,9 @@ function geographyDescription(
   return label;
 }
 
-export function mapSearchItem(
-  item: PublicSearchPage["items"][number],
-  locale: Locale,
-): CatalogResultViewModel {
+type CatalogListItem = PublicSearchPage["items"][number] | PortalHybridCandidate;
+
+function mapCatalogListItem(item: CatalogListItem, locale: Locale): CatalogResultViewModel {
   const context = item.context;
   const source =
     localizedText(context.source.providerName, locale) ??
@@ -174,33 +173,15 @@ export function mapSearchItem(
   };
 }
 
+export function mapSearchItem(
+  item: PublicSearchPage["items"][number],
+  locale: Locale,
+): CatalogResultViewModel {
+  return mapCatalogListItem(item, locale);
+}
+
 export function mapHybridItem(item: PortalHybridCandidate, locale: Locale): CatalogResultViewModel {
-  const context = item.context;
-  const source =
-    localizedText(context.source.providerName, locale) ??
-    [context.source.databaseId, context.source.databaseVersion].filter(Boolean).join(" · ");
-  return {
-    brand: item.brand?.name ?? null,
-    description: localizedText(item.summary, locale),
-    accessLevel: item.accessLevel,
-    capabilities: item.capabilities,
-    functionalUnit: context.functionalUnit
-      ? `${context.functionalUnit.amount} ${context.functionalUnit.unit}`
-      : undefined,
-    geography: formatGeography(item.geography, locale),
-    kind: item.key.kind,
-    match: localizeMatchReasons(item.match.reasonCodes, locale),
-    name: localizedText(item.names, locale) ?? exactRef(item.key.id, item.key.version),
-    quality: localizeReviewStatus(context.quality.reviewStatus, locale),
-    ref: exactRef(item.key.id, item.key.version),
-    referenceProduct:
-      item.key.kind === "process" ? localizedText(context.reference.name, locale) : undefined,
-    referenceFlowProperty:
-      item.key.kind === "flow" ? localizedText(context.reference.name, locale) : undefined,
-    referenceYear: item.referenceYear?.toString(),
-    source: source || undefined,
-    technology: localizedText(context.technology, locale),
-  };
+  return mapCatalogListItem(item, locale);
 }
 
 export function mapProgressiveSearchPage(

@@ -189,4 +189,83 @@ describe("detail and compare SSR page failure resilience", () => {
     expect(screen.getByText(enMessages.Common.errorTitle)).toBeInTheDocument();
     expect(screen.queryByText(enMessages.Detail.versionsEmpty)).not.toBeInTheDocument();
   });
+
+  it("degrades ProcessLciaPage when LCIA reports temporarily_unavailable (e.g., missing HMAC config) and rethrows unexpected errors", async () => {
+    mocks.queryPublishedLcia.mockResolvedValue({ status: "temporarily_unavailable", data: null });
+
+    const element = await ProcessLciaPage({
+      params: Promise.resolve({ locale: "en", ref: processRef }),
+      searchParams: Promise.resolve({}),
+    });
+    render(element);
+
+    expect(screen.getByText(enMessages.Detail.lciaFailureTitle)).toBeInTheDocument();
+    expect(screen.getByText(enMessages.Detail.lciaGuardUnavailable)).toBeInTheDocument();
+
+    cleanup();
+
+    mocks.queryPublishedLcia.mockRejectedValue(new Error("unexpected lcia failure"));
+    await expect(
+      ProcessLciaPage({
+        params: Promise.resolve({ locale: "en", ref: processRef }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow("unexpected lcia failure");
+  });
+
+  it("keeps ComparePage workbench intact on missing HMAC config or single-candidate PortalDataError", async () => {
+    mocks.getPublicDataset
+      .mockResolvedValueOnce(processDataset)
+      .mockRejectedValueOnce(new PortalDataError("upstream_unavailable"));
+    mocks.queryPublishedLcia.mockResolvedValue({ status: "temporarily_unavailable", data: null });
+
+    const element = await ComparePage({
+      params: Promise.resolve({ locale: "en" }),
+      searchParams: Promise.resolve({
+        ids: `${processRef},${secondProcessRef}`,
+        impactCategoryId: "climate-change",
+      }),
+    });
+    render(element);
+
+    expect(screen.getByText(enMessages.Compare.matrix)).toBeInTheDocument();
+    expect(screen.getByText(enMessages.Compare.noImpactOptions)).toBeInTheDocument();
+    expect(screen.getAllByText(secondProcessRef).length).toBeGreaterThan(0);
+    expect(mocks.getComparablePublishedLciaValues).not.toHaveBeenCalled();
+  });
+
+  it("degrades ProcessExchangesPage on link-eligibility contract errors and upstream unavailability while rethrowing unexpected errors", async () => {
+    mocks.listPublicProcessExchanges.mockResolvedValue(exchangePage);
+    mocks.getPublicFlowLinkEligibility.mockRejectedValue(new PortalDataError("invalid_response"));
+
+    const invalidEligibility = await ProcessExchangesPage({
+      params: Promise.resolve({ locale: "en", ref: processRef }),
+      searchParams: Promise.resolve({}),
+    });
+    render(invalidEligibility);
+    expect(screen.getAllByText("Carbon dioxide").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Carbon dioxide" })).not.toBeInTheDocument();
+
+    cleanup();
+
+    mocks.listPublicProcessExchanges.mockRejectedValue(new PortalDataError("upstream_unavailable"));
+    const unavailableExchanges = await ProcessExchangesPage({
+      params: Promise.resolve({ locale: "en", ref: processRef }),
+      searchParams: Promise.resolve({}),
+    });
+    render(unavailableExchanges);
+    expect(screen.getByText(enMessages.Common.errorTitle)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: enMessages.Common.next })).not.toBeInTheDocument();
+
+    cleanup();
+
+    mocks.listPublicProcessExchanges.mockResolvedValue(exchangePage);
+    mocks.getPublicFlowLinkEligibility.mockRejectedValue(new Error("unexpected eligibility error"));
+    await expect(
+      ProcessExchangesPage({
+        params: Promise.resolve({ locale: "en", ref: processRef }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow("unexpected eligibility error");
+  });
 });

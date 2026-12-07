@@ -32,6 +32,7 @@ type QueryOptions = {
   now?: () => number;
   nonce?: () => string;
   correlationId?: string;
+  signal?: AbortSignal;
 };
 
 async function parseResponsePayload(response: Response): Promise<unknown> {
@@ -79,6 +80,9 @@ export async function queryPublishedLciaRaw(
   ) {
     throw new PortalLciaInputError();
   }
+  if (options.signal?.aborted) {
+    return { status: "temporarily_unavailable", data: null };
+  }
 
   let environment: PortalLciaEnvironment;
   try {
@@ -124,7 +128,12 @@ export async function queryPublishedLciaRaw(
       },
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(environment.edgeTimeoutMilliseconds),
+      signal: options.signal
+        ? AbortSignal.any([
+            options.signal,
+            AbortSignal.timeout(environment.edgeTimeoutMilliseconds),
+          ])
+        : AbortSignal.timeout(environment.edgeTimeoutMilliseconds),
     });
   } catch {
     return { status: "temporarily_unavailable", data: null };

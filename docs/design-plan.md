@@ -23,8 +23,8 @@ checkPaths:
   - contracts/database-engine/portal/**
   - edgeone.json
 lastReviewedAt: 2026-12-07
-lastReviewedCommit: 28bd7ce8fece478ce0ffe46afefd8234ef0b34c5
-lastReviewedNote: "Portal #231: hardened SSR LCIA/compare/exchanges/versions failure handling, tightened /r0-compat/hmac (production disablement, same-origin/host check, streaming 4 KiB request limit, redirect:error, bounded upstream response), and routed dataset_detail and sitemap reads through readCoordinator; anonymous read-only boundaries, 60s visibility SLA, and sitemap no-store upstream semantics remain intact."
+lastReviewedCommit: 56f44a5576f8ec979739804ca7a209de95e1bab5
+lastReviewedNote: "Portal #233: cleared processSubtype when explore=flow overrides search kind (#68), scoped NextIntlClientProvider to the five production client namespaces (#69), unified /internal/* and /r0-compat/hmac POST request guards (same-origin/Sec-Fetch-Site, JSON Content-Type, streaming byte cap), forwarded request.signal in /internal/lcia, deduplicated search/hybrid item mappers (#72), expanded SSR and probe negative tests (#70), and removed unused next-themes plus zero-reference dead files while preserving Storybook/CI-required assets (#71)."
 related:
   - docs/ui-system.md
   - docs/development.md

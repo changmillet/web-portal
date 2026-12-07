@@ -1,6 +1,6 @@
 ---
 lastReviewedAt: 2026-12-07
-lastReviewedCommit: 306947a13994cefa9e1854cd2fd8e703b016b05b
+lastReviewedCommit: 56f44a5576f8ec979739804ca7a209de95e1bab5
 title: Portal UI and component standards
 docType: contract
 scope: repo
@@ -8,7 +8,7 @@ status: active
 authoritative: true
 owner: tiangong-lca-portal
 language: zh-CN
-lastReviewedNote: "Portal #221: added four new TianGong-only Database & Methodology deep links (modeling-rules, data-quality, lcia-methods, reading-a-dataset) in public-resources.ts, methodology-overview.tsx, four-locale dictionaries, unit/Storybook/E2E tests while preserving Atlas brand isolation (zero tiangong references or #deep-docs on Atlas), read-only boundaries, and accessibility contracts."
+lastReviewedNote: "Portal #233: added src/i18n/client-messages.ts to restrict NextIntlClientProvider to the five production client namespaces (Common, Detail, Navigation, SavedDatasets, Search) with static verification, and deleted zero-reference brand-sculpture.tsx while retaining all four complete locale dictionaries, brand isolation, Storybook assets, and accessibility contracts."
 whenToUse:
   - when changing shared UI, branding, localization, accessibility or Storybook scenarios
 whenToUpdate:

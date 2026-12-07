@@ -1,6 +1,6 @@
 ---
 lastReviewedAt: 2026-12-07
-lastReviewedCommit: 306947a13994cefa9e1854cd2fd8e703b016b05b
+lastReviewedCommit: 56f44a5576f8ec979739804ca7a209de95e1bab5
 title: Portal development workflow
 docType: guide
 scope: repo
@@ -8,7 +8,7 @@ status: active
 authoritative: true
 owner: tiangong-lca-portal
 language: en
-lastReviewedNote: "Portal #221: reviewed Storybook/E2E test updates for four new TianGong-only Database & Methodology deep links while preserving Atlas brand isolation, workflow commands, and CI check contracts."
+lastReviewedNote: "Portal #233: removed unused next-themes dependency from package.json and pnpm-lock.yaml and verified Storybook/CI-required assets (LifecycleSculpture/three, RegionMap, TeamEnsemble, ResultsContinuation, HashDisclosure) remain intact; local check matrix, toolchain pins, and CI workflows are unchanged."
 whenToUse:
   - when setting up Portal, choosing local checks, or using Storybook MCP and project skills
   - when changing repository tooling or documentation governance

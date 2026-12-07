@@ -18,13 +18,18 @@ function request(body: string, headers: HeadersInit = {}) {
 }
 
 describe("Portal LCIA same-origin Route Handler", () => {
-  it("rejects cross-origin browser posts before signing", async () => {
-    const response = await POST(
-      request("{}", { "content-type": "application/json", origin: "https://attacker.example" }),
-    );
-
-    expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ code: "cross_origin_request" });
+  it("rejects cross-origin and cross-site browser posts before signing", async () => {
+    const forbiddenHeaders: Record<string, string>[] = [
+      { "content-type": "application/json", origin: "https://attacker.example" },
+      { "content-type": "application/json", origin: "null" },
+      { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+      { "content-type": "application/json", "sec-fetch-site": "same-site" },
+    ];
+    for (const headers of forbiddenHeaders) {
+      const response = await POST(request("{}", headers));
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ code: "cross_origin_request" });
+    }
   });
 
   it("requires JSON and a bounded request body", async () => {
@@ -109,7 +114,10 @@ describe("Portal LCIA same-origin Route Handler", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("x-portal-correlation-id")).toBe(correlationId);
-    expect(query).toHaveBeenCalledWith(expect.any(Uint8Array), { correlationId });
+    expect(query).toHaveBeenCalledWith(expect.any(Uint8Array), {
+      correlationId,
+      signal: expect.any(AbortSignal),
+    });
     expect(events).toEqual([
       {
         correlationId,
@@ -155,5 +163,33 @@ describe("Portal LCIA same-origin Route Handler", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ status: "unavailable", data: null });
+  });
+
+  it("forwards request.signal so caller cancellation propagates to queryPublishedLciaRaw", async () => {
+    const controller = new AbortController();
+    let observedSignal: AbortSignal | undefined;
+    const query = vi.fn<typeof queryPublishedLciaRaw>(async (_body, options) => {
+      observedSignal = options?.signal;
+      controller.abort();
+      return { status: "temporarily_unavailable", data: null };
+    });
+    const handler = createPortalLciaPostHandler({ logger: () => undefined, query });
+    const incoming = new Request("https://portal.example/internal/lcia", {
+      method: "POST",
+      body: JSON.stringify({
+        mode: "process_all_impacts",
+        processRefs: [{ id: "11111111-1111-1111-1111-111111111111", version: "01.00.000" }],
+        impactCategoryId: null,
+        cursor: null,
+        limit: 20,
+      }),
+      headers: { "content-type": "application/json" },
+      signal: controller.signal,
+    });
+
+    const response = await handler(incoming);
+    expect(response.status).toBe(503);
+    expect(observedSignal).toBeInstanceOf(AbortSignal);
+    expect(observedSignal?.aborted).toBe(true);
   });
 });

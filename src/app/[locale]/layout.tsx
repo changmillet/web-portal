@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { NavigationFeedbackProvider } from "@/components/shell/navigation-feedback";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { SiteHeader } from "@/components/shell/site-header";
+import { pickClientMessages } from "@/i18n/client-messages";
 import { isPortalLocale, locales } from "@/i18n/routing";
 import { CompareSelectionProvider } from "@/features/compare/selection";
 
@@ -26,13 +27,13 @@ export default async function PortalLocaleLayout({ children, params }: LayoutPro
   if (!isPortalLocale(locale)) notFound();
 
   setRequestLocale(locale);
-  const messages = await getMessages({ locale });
+  const clientMessages = pickClientMessages(await getMessages({ locale }));
   const common = await getTranslations({ locale, namespace: "Common" });
   const compare = await getTranslations({ locale, namespace: "Compare" });
 
   return (
     <RootDocument lang={locale}>
-      <NextIntlClientProvider locale={locale} messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={clientMessages}>
         <NavigationFeedbackProvider label={common("loading")}>
           <div className="flex min-h-screen flex-col">
             <CompareSelectionProvider

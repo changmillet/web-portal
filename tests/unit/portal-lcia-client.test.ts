@@ -194,4 +194,37 @@ describe("Portal signed LCIA client", () => {
       }),
     ).rejects.toBeInstanceOf(PortalLciaInputError);
   });
+
+  it("honors caller AbortSignal before and during upstream LCIA fetches", async () => {
+    const rawBody = new TextEncoder().encode(JSON.stringify(input));
+    const preAborted = new AbortController();
+    preAborted.abort();
+    const fetchBeforeAbort = vi.fn<typeof fetch>();
+
+    await expect(
+      queryPublishedLciaRaw(rawBody, {
+        environment,
+        fetchImplementation: fetchBeforeAbort,
+        nonce: () => hmacFixture.nonce,
+        signal: preAborted.signal,
+      }),
+    ).resolves.toEqual({ status: "temporarily_unavailable", data: null });
+    expect(fetchBeforeAbort).not.toHaveBeenCalled();
+
+    const inFlight = new AbortController();
+    const fetchInFlight = vi.fn<typeof fetch>(async (_target, init) => {
+      inFlight.abort();
+      expect(init?.signal?.aborted).toBe(true);
+      throw new DOMException("Aborted", "AbortError");
+    });
+    await expect(
+      queryPublishedLciaRaw(rawBody, {
+        environment,
+        fetchImplementation: fetchInFlight,
+        nonce: () => hmacFixture.nonce,
+        signal: inFlight.signal,
+      }),
+    ).resolves.toEqual({ status: "temporarily_unavailable", data: null });
+    expect(fetchInFlight).toHaveBeenCalledTimes(1);
+  });
 });

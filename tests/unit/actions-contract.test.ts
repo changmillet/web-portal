@@ -186,7 +186,15 @@ describe("same-run production build sharing", () => {
       workflow.match(
         /name: portal-e2e-build-\$\{\{ github.sha \}\}-\$\{\{ github.run_attempt \}\}/g,
       ),
+    ).toHaveLength(1);
+    // A retried consumer must use the successful producer's artifact, even when run_attempt changes.
+    expect(workflow).toContain("build-id: ${{ steps.upload.outputs.artifact-id }}");
+    expect(
+      workflow.split(
+        "artifact-ids: ${{ needs.browser-build.outputs.build-id || 'missing-producer-id' }}",
+      ),
     ).toHaveLength(3);
+    expect(workflow.match(/digest-mismatch: error/g)).toHaveLength(2);
     const atlas = workflow.split("  atlas-parity:")[1]?.split("  components-shard:")[0];
     expect(atlas).toContain("PORTAL_BRAND: atlas");
     expect(atlas).not.toContain("reuse-build");

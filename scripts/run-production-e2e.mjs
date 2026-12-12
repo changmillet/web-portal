@@ -1,5 +1,11 @@
 import { spawn } from "node:child_process";
 
+import {
+  buildIdentity,
+  packProductionBuild,
+  restoreProductionBuild,
+} from "./ci-production-build.mjs";
+
 import environmentFixture from "../tests/fixtures/portal/r1-environments.json" with { type: "json" };
 
 function readPort(name, fallback) {
@@ -67,38 +73,55 @@ async function stopFixture(child) {
   }
 }
 
-const fixture = spawn(
-  process.execPath,
-  [
-    "--import",
-    "tsx",
-    "scripts/portal-r1-fixture-server.ts",
-    "--environment",
-    "preview",
-    "--host",
-    "127.0.0.1",
-    "--port",
-    String(fixturePort),
-  ],
-  { cwd: process.cwd(), env: process.env, stdio: "inherit" },
-);
+const arguments_ = process.argv.slice(2).filter((argument) => argument !== "--");
+const reuseBuild = arguments_.includes("--reuse-build");
+const buildOnly = arguments_.includes("--build-only");
+if (reuseBuild && buildOnly) throw new Error("Choose build-only or reuse-build.");
+const buildEnvironment = {
+  ...process.env,
+  SITE_URL: portalOrigin,
+  SUPABASE_URL: fixtureOrigin,
+  SUPABASE_PUBLISHABLE_KEY: environmentFixture.preview.publishableKey,
+  PORTAL_SUPABASE_TIMEOUT_MS: "2000",
+};
 
-try {
-  await waitForFixture();
-  await run("pnpm", ["build"], {
-    label: "fixture-backed production build",
-    environment: {
-      SITE_URL: portalOrigin,
-      SUPABASE_URL: fixtureOrigin,
-      SUPABASE_PUBLISHABLE_KEY: environmentFixture.preview.publishableKey,
-      PORTAL_SUPABASE_TIMEOUT_MS: "2000",
-    },
-  });
-} finally {
-  await stopFixture(fixture);
+const identity = buildOnly ? buildIdentity(process.cwd(), buildEnvironment) : undefined;
+
+if (reuseBuild) {
+  restoreProductionBuild(process.cwd(), buildEnvironment);
+} else {
+  const fixture = spawn(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "scripts/portal-r1-fixture-server.ts",
+      "--environment",
+      "preview",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      String(fixturePort),
+    ],
+    { cwd: process.cwd(), env: process.env, stdio: "inherit" },
+  );
+
+  try {
+    await waitForFixture();
+    await run("pnpm", ["build"], {
+      label: "fixture-backed production build",
+      environment: buildEnvironment,
+    });
+  } finally {
+    await stopFixture(fixture);
+  }
 }
 
-const playwrightArguments = process.argv.slice(2).filter((argument) => argument !== "--");
-await run("pnpm", ["exec", "playwright", "test", ...playwrightArguments], {
-  label: "production Playwright",
-});
+if (buildOnly) {
+  packProductionBuild(process.cwd(), buildEnvironment, identity);
+} else {
+  const playwrightArguments = arguments_.filter((argument) => argument !== "--reuse-build");
+  await run("pnpm", ["exec", "playwright", "test", ...playwrightArguments], {
+    label: "production Playwright",
+  });
+}

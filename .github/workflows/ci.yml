@@ -100,8 +100,50 @@ jobs:
         if: needs.plan.outputs.mode != 'docs-only'
         run: pnpm check:vulnerabilities
 
-  browser-core:
+  browser-build:
     needs: plan
+    outputs:
+      build-id: ${{ steps.upload.outputs.artifact-id }}
+    if: needs.plan.outputs.mode != 'docs-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PORTAL_DATA_BRANDS: tiangong_lca
+      PORTAL_EDGE_HMAC_SECRET: portal_bundle_secret_sentinel_v1
+      PORTAL_INDEX_FEED_SECRET: portal_feed_secret_sentinel_v1
+      BAIDU_SITE_VERIFICATION: ci-public-baidu-marker
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Enable exact pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.24.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build equivalent TianGong browser inputs once
+        run: node scripts/run-production-e2e.mjs --build-only
+
+      - name: Upload exact production build
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portal-e2e-build-${{ github.sha }}-${{ github.run_attempt }}
+          path: test-results/ci-production-build/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  browser-core:
+    needs: [plan, browser-build]
     if: needs.plan.outputs.mode != 'docs-only'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -145,12 +187,20 @@ jobs:
       - name: Verify the vendored shared SEO checker
         run: python3 scripts/verify-vendored-seo.py
 
+      - name: Download exact TianGong production build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.browser-build.outputs.build-id || 'missing-producer-id' }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: test-results/ci-production-build
+
       - name: Production integration gates (shard 1/4)
         env:
           SEO_CHECKER_PATH: ${{ github.workspace }}/scripts/vendor/workspace-seo/check.py
           PORTAL_SEO_EVIDENCE: "1"
           BAIDU_SITE_VERIFICATION: ci-public-baidu-marker
-        run: node scripts/ci-e2e-shard.mjs --shard 1 --total 4
+        run: node scripts/ci-e2e-shard.mjs --shard 1 --total 4 --reuse-build
 
       - name: Upload shared SEO checker report
         if: always()
@@ -162,7 +212,7 @@ jobs:
 
   browser-secondary:
     name: browser-secondary (shard ${{ matrix.shard }}/4)
-    needs: plan
+    needs: [plan, browser-build]
     if: needs.plan.outputs.mode != 'docs-only'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -206,10 +256,18 @@ jobs:
             pnpm exec playwright install --with-deps chromium
           fi
 
+      - name: Download exact TianGong production build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.browser-build.outputs.build-id || 'missing-producer-id' }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: test-results/ci-production-build
+
       - name: Production integration gates (shard ${{ matrix.shard }}/4)
         env:
           BAIDU_SITE_VERIFICATION: ci-public-baidu-marker
-        run: node scripts/ci-e2e-shard.mjs --shard ${{ matrix.shard }} --total 4
+        run: node scripts/ci-e2e-shard.mjs --shard ${{ matrix.shard }} --total 4 --reuse-build
 
   browser:
     if: ${{ always() }}

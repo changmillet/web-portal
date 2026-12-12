@@ -48,6 +48,7 @@ export function partitionE2eSpecs(entries, totalShards) {
 function parseArgs(argv) {
   let shard = 1;
   let total = 1;
+  let reuseBuild = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--shard") {
@@ -56,6 +57,8 @@ function parseArgs(argv) {
     } else if (arg === "--total") {
       total = Number(argv[i + 1]);
       i += 1;
+    } else if (arg === "--reuse-build") {
+      reuseBuild = true;
     } else {
       throw new Error(`Unsupported argument: ${arg}`);
     }
@@ -63,11 +66,11 @@ function parseArgs(argv) {
   if (!Number.isInteger(shard) || shard < 1 || shard > total) {
     throw new Error(`--shard must be between 1 and ${String(total)}; received ${String(shard)}`);
   }
-  return { shard, total };
+  return { shard, total, reuseBuild };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { shard, total } = parseArgs(process.argv.slice(2));
+  const { shard, total, reuseBuild } = parseArgs(process.argv.slice(2));
   const entries = discoverE2eSpecs();
   const partitions = partitionE2eSpecs(entries, total);
   const selected = partitions[shard - 1];
@@ -79,7 +82,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   );
   const result = spawnSync(
     process.execPath,
-    ["scripts/run-production-e2e.mjs", "--", ...selected],
+    ["scripts/run-production-e2e.mjs", ...(reuseBuild ? ["--reuse-build"] : []), "--", ...selected],
     {
       stdio: "inherit",
       env: process.env,

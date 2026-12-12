@@ -1,9 +1,26 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { discoverE2eSpecs, partitionE2eSpecs } from "../../scripts/ci-e2e-shard.mjs";
+
+import {
+  buildIdentity,
+  packProductionBuild,
+  restoreProductionBuild,
+} from "../../scripts/ci-production-build.mjs";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const setupNode = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0";
@@ -11,7 +28,7 @@ const artifact = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646c
 
 describe("reviewed Actions inputs", () => {
   it.each([
-    [".github/workflows/ci.yml", 5],
+    [".github/workflows/ci.yml", 6],
     [".github/workflows/webgl.yml", 1],
   ] as const)("preserves exact Node and pnpm setup in %s", (path, count) => {
     const workflow = read(path);
@@ -50,7 +67,7 @@ describe("reviewed Actions inputs", () => {
     expect(step?.trim()).toBe(
       `if: always()\n        uses: ${artifact}\n        with:\n          name: portal-seo-checker-report\n          path: test-results/**/seo-report.json\n          if-no-files-found: warn`,
     );
-    expect(workflow.match(/uses: actions\/upload-artifact@/g)).toHaveLength(1);
+    expect(workflow.match(/uses: actions\/upload-artifact@/g)).toHaveLength(2);
   });
 
   it("partitions every tests/e2e spec without gaps or overlap and pins seo-checker to shard 1", () => {
@@ -66,5 +83,105 @@ describe("reviewed Actions inputs", () => {
     const expected = entries.map((entry) => entry.path).sort((a, b) => a.localeCompare(b));
     expect(new Set(combined).size).toBe(expected.length);
     expect(combined).toEqual(expected);
+  });
+});
+
+const roots: string[] = [];
+const environment = {
+  PORTAL_DATA_BRANDS: "tiangong_lca",
+  SITE_URL: "http://127.0.0.1:4317",
+  SUPABASE_URL: "http://127.0.0.1:4328",
+  BAIDU_SITE_VERIFICATION: "ci-public-baidu-marker",
+};
+const directory = () => {
+  const root = mkdtempSync(join(tmpdir(), "portal-ci-build-"));
+  roots.push(root);
+  return root;
+};
+function fixture() {
+  const root = directory();
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "pipe" });
+  git("init", "--quiet");
+  git("config", "user.name", "CI fixture");
+  git("config", "user.email", "ci@example.invalid");
+  git("config", "core.hooksPath", "/dev/null");
+  writeFileSync(join(root, "package.json"), '{"private":true}');
+  git("add", "package.json");
+  git("commit", "--quiet", "-m", "source");
+  mkdirSync(join(root, ".next/cache"), { recursive: true });
+  writeFileSync(join(root, ".next/BUILD_ID"), "fixture-build");
+  writeFileSync(join(root, ".next/cache/expensive"), "not transferable");
+  return root;
+}
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+describe("same-run production build sharing", () => {
+  it("restores verified bytes in another checkout path without transferring compiler cache", () => {
+    const root = fixture();
+    packProductionBuild(root, environment, buildIdentity(root, environment));
+    const relocated = directory();
+    cpSync(root, relocated, { recursive: true });
+    rmSync(join(relocated, ".next"), { recursive: true });
+    restoreProductionBuild(relocated, {
+      ...environment,
+      PORTAL_SEO_EVIDENCE: "1",
+      SEO_CHECKER_PATH: "/other-checkout/check.py",
+    });
+    expect(readFileSync(join(relocated, ".next/BUILD_ID"), "utf8")).toBe("fixture-build");
+    expect(existsSync(join(relocated, ".next/cache"))).toBe(false);
+  });
+
+  it.each([
+    { PORTAL_BRAND: "atlas" },
+    { PORTAL_DATA_BRANDS: "bafu" },
+    { SITE_URL: "http://127.0.0.1:5000" },
+    { SUPABASE_URL: "http://127.0.0.1:5001" },
+    { BAIDU_SITE_VERIFICATION: "different-marker" },
+    { NEXT_PUBLIC_EXAMPLE: "different-build-input" },
+  ])("rejects changed build environment %j before replacing output", (change) => {
+    const root = fixture();
+    packProductionBuild(root, environment);
+    expect(() => restoreProductionBuild(root, { ...environment, ...change })).toThrow(
+      "input mismatch",
+    );
+    expect(existsSync(join(root, ".next/cache/expensive"))).toBe(true);
+  });
+
+  it("rejects changed source, changes during compilation, missing archive and corrupted bytes", () => {
+    const root = fixture();
+    const identity = buildIdentity(root, environment);
+    packProductionBuild(root, environment, identity);
+    writeFileSync(join(root, "package.json"), '{"private":false}');
+    expect(() => restoreProductionBuild(root, environment)).toThrow("input mismatch");
+    expect(() => packProductionBuild(root, environment, identity)).toThrow("during compilation");
+    writeFileSync(join(root, "package.json"), '{"private":true}');
+    const archive = join(root, "test-results/ci-production-build/next-build.tar.gz");
+    writeFileSync(archive, "corrupt");
+    expect(() => restoreProductionBuild(root, environment)).toThrow("archive size mismatch");
+    rmSync(archive);
+    expect(() => restoreProductionBuild(root, environment)).toThrow();
+  });
+
+  it("binds both browser jobs to the builder and preserves separate Atlas/full gates", () => {
+    const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+    expect(workflow.match(/needs: \[plan, browser-build\]/g)).toHaveLength(2);
+    expect(workflow.match(/--total 4 --reuse-build/g)).toHaveLength(2);
+    expect(workflow).toContain("run: node scripts/run-production-e2e.mjs --build-only");
+    expect(
+      workflow.match(
+        /uses: actions\/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2/g,
+      ),
+    ).toHaveLength(2);
+    expect(
+      workflow.match(
+        /name: portal-e2e-build-\$\{\{ github.sha \}\}-\$\{\{ github.run_attempt \}\}/g,
+      ),
+    ).toHaveLength(3);
+    const atlas = workflow.split("  atlas-parity:")[1]?.split("  components-shard:")[0];
+    expect(atlas).toContain("PORTAL_BRAND: atlas");
+    expect(atlas).not.toContain("reuse-build");
+    expect(workflow).toContain("needs: [plan, static, browser, atlas-parity, components]");
   });
 });

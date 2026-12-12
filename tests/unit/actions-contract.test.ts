@@ -169,7 +169,7 @@ describe("same-run production build sharing", () => {
     writeFileSync(archive, bytes);
     expect(() => restoreProductionBuild(root, environment)).toThrow("archive digest mismatch");
     rmSync(archive);
-    expect(() => restoreProductionBuild(root, environment)).toThrow();
+    expect(() => restoreProductionBuild(root, environment)).toThrow(/ENOENT/u);
   });
 
   it("binds both browser jobs to the builder and preserves separate Atlas/full gates", () => {

@@ -1,5 +1,6 @@
 export interface BuildIdentity {
   version: number;
+  environmentFiles: Record<string, string>;
   head: string;
   source: string;
   environment: string;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -24,8 +24,14 @@ export function buildIdentity(root, environment) {
       )
       .sort(([a], [b]) => a.localeCompare(b)),
   );
+  const environmentFiles = Object.fromEntries(
+    [".env", ".env.local", ".env.production", ".env.production.local"]
+      .filter((file) => existsSync(join(root, file)))
+      .map((file) => [file, digest(readFileSync(join(root, file)))]),
+  );
   return {
     version: 1,
+    environmentFiles,
     head: git("rev-parse", "HEAD").trim(),
     source,
     environment: digest(JSON.stringify(inputs)),

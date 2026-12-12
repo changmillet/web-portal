@@ -157,9 +157,17 @@ describe("same-run production build sharing", () => {
     expect(() => restoreProductionBuild(root, environment)).toThrow("input mismatch");
     expect(() => packProductionBuild(root, environment, identity)).toThrow("during compilation");
     writeFileSync(join(root, "package.json"), '{"private":true}');
+    writeFileSync(join(root, ".env.local"), "PORTAL_BRAND=atlas");
+    expect(() => restoreProductionBuild(root, environment)).toThrow("input mismatch");
+    rmSync(join(root, ".env.local"));
     const archive = join(root, "test-results/ci-production-build/next-build.tar.gz");
     writeFileSync(archive, "corrupt");
     expect(() => restoreProductionBuild(root, environment)).toThrow("archive size mismatch");
+    packProductionBuild(root, environment);
+    const bytes = readFileSync(archive);
+    bytes[0] = (bytes[0] ?? 0) ^ 1;
+    writeFileSync(archive, bytes);
+    expect(() => restoreProductionBuild(root, environment)).toThrow("archive digest mismatch");
     rmSync(archive);
     expect(() => restoreProductionBuild(root, environment)).toThrow();
   });

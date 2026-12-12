@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { discoverE2eSpecs, partitionE2eSpecs } from "../../scripts/ci-e2e-shard.mjs";
 
 const read = (path: string) => readFileSync(path, "utf8");
-const setupNode = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0";
+const setupNode = "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0";
 const artifact = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2";
 
 describe("reviewed Actions inputs", () => {

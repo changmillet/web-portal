@@ -1,6 +1,6 @@
 ---
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 56f44a5576f8ec979739804ca7a209de95e1bab5
+lastReviewedAt: 2026-12-12
+lastReviewedCommit: 6d98a29ac6df182206194aee8ad827c3bb1c563c
 title: Portal development workflow
 docType: guide
 scope: repo
@@ -8,7 +8,7 @@ status: active
 authoritative: true
 owner: tiangong-lca-portal
 language: en
-lastReviewedNote: "Portal #233: removed unused next-themes dependency from package.json and pnpm-lock.yaml and verified Storybook/CI-required assets (LifecycleSculpture/three, RegionMap, TeamEnsemble, ResultsContinuation, HashDisclosure) remain intact; local check matrix, toolchain pins, and CI workflows are unchanged."
+lastReviewedNote: "Portal #239: reviewed setup-node v7.2.0 executable SHA and strict workflow contract against upstream release/tag evidence; Node, pnpm, frozen dependencies, permissions and authentication remain unchanged."
 whenToUse:
   - when setting up Portal, choosing local checks, or using Storybook MCP and project skills
   - when changing repository tooling or documentation governance
@@ -123,6 +123,8 @@ Keep the complete Storybook tuple aligned. `scripts/pnpm-hooks.cjs` gives only t
 The reviewed tuple pins `@storybook/nextjs-vite@10.6.7`. Its upstream provider supplies `parentRenderTree: { data: { bfcacheId: 0 } }` alongside the legacy router fields, matching the `LayoutRouterContext.parentRenderTree.data.bfcacheId` shape read by Next 16.4. The earlier version-specific 10.6.2 patch is therefore not configured or retained. Review the actual installed provider and exact lock graph when changing the tuple; the unchanged component manifest, interaction and product browser gates remain required before publication. Source inspection and typechecking do not replace those runtime gates. Production does not import this Storybook provider.
 
 Production browser screenshots belong to the current Playwright test's `testInfo.outputPath`, or the runner's repository-local `test-results` directory. Keep captures inside the owning checkout so concurrent tasks do not overwrite legacy shared temporary paths. The screenshot destination does not change visual, accessibility, functional or performance assertions.
+
+The reviewed Actions tuple pins [setup-node v7.2.0](https://github.com/actions/setup-node/releases/tag/v7.2.0) to [8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce](https://github.com/actions/setup-node/commit/8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce). The exact-reference unit contract must advance with both CI and WebGL workflows; an old hardcoded SHA is a real contract failure, as observed on [Dependabot #237](https://github.com/tiangong-lca/web-portal/pull/237). Upstream release/tag verification and existing hosted execution support this compatibility update; local tests do not replace fresh candidate CI. The action runtime remains separate from the application Node selector, and registry authentication and package-manager cache settings retain their existing defaults.
 
 ## Dependency proposals
 

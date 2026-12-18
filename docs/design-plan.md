@@ -23,8 +23,8 @@ checkPaths:
   - contracts/database-engine/portal/**
   - edgeone.json
 lastReviewedAt: 2026-12-18
-lastReviewedCommit: 941a594414c76af36b05c1479af23564a803cacc
-lastReviewedNote: "Portal #244 reviewed the directly supplied team profile, four localized institution labels and separate 23-person Storybook composition."
+lastReviewedCommit: f5ed504a3920afc9fe092ed4b35150e11037740d
+lastReviewedNote: "Portal #244 reviewed the directly supplied team profile, four localized institution labels and separate 23-person Storybook composition. Release review also covered the unchanged same-origin MapLibre contract and the new worker digest."
 related:
   - docs/ui-system.md
   - docs/development.md

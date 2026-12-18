@@ -1,6 +1,6 @@
 ---
-lastReviewedAt: 2026-12-12
-lastReviewedCommit: 66c780c235afdc87cf127aeaed8c389501f16fc3
+lastReviewedAt: 2026-12-18
+lastReviewedCommit: 941a594414c76af36b05c1479af23564a803cacc
 title: Portal development workflow
 docType: guide
 scope: repo
@@ -8,7 +8,7 @@ status: active
 authoritative: true
 owner: tiangong-lca-portal
 language: en
-lastReviewedNote: "Portal #238 reviewed the shared fixture build, producer-bound retry and exact inputs on top of the reviewed setup-node 7.2.0 pin from #239. Atlas, SEO and static verification retain separate evidence."
+lastReviewedNote: "Portal #244 reviewed the directly supplied team profile, four localized institution labels and separate 23-person Storybook composition."
 whenToUse:
   - when setting up Portal, choosing local checks, or using Storybook MCP and project skills
   - when changing repository tooling or documentation governance
@@ -180,7 +180,7 @@ The brand homepage and isolated catalog references import locked Fontsource vari
 
 ### Team content and portraits
 
-`src/features/team/team-data.ts` is the Portal-owned snapshot of the public TianGong Wix Team page. Keep people in the source page's rendered reading order: top to bottom and left to right within each row. Do not use Wix repeater DOM order because Wix stores the three visual columns independently. Production Team and Storybook import this one array. The Team page remains the complete source-ordered roster, while the approved ensemble stays available as an isolated Storybook design asset.
+`src/features/team/team-data.ts` holds the TianGong roster. For directly supplied additions, record the portrait source in the notice and use the requested placement. Keep the original Wix profiles in their rendered reading order: top to bottom and left to right within each row. Do not use Wix repeater DOM order because Wix stores the three visual columns independently. Production Team and Storybook import this one array. The Team page shows the full roster. The standalone Storybook ensemble includes only members with a position in `team-ensemble-layout.json` and a matching cutout.
 
 Portraits live in `public/team/portraits/` as optimized WebP files and do not depend on Wix at runtime. `public/team/NOTICE.txt` retains the source page, Wix site ID, retrieval date and original media identifiers. When the Wix page changes, re-read the rendered page, update data and images together, preserve the notice, then review the Team page and ensemble stories in light, dark, mobile and reduced-motion modes.
 

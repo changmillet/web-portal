@@ -57,6 +57,11 @@ const meta = {
     await expect(
       roster.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
     ).toEqual(teamMembers.map((member) => member.name));
+    const saige = within(canvasElement.querySelector("#jing-guo + #saige-wang")!);
+    await expect(saige.getByRole("heading", { name: "Saige Wang" })).toBeVisible();
+    await expect(saige.getByText("AI Scientist")).toBeVisible();
+    await expect(saige.getByText(labels.institutions.ustb)).toBeVisible();
+    await expect(saige.getByRole("link")).toHaveAttribute("href", "mailto:saige@ustb.edu.cn");
     await expect(canvas.getByRole("link", { name: labels.contactAction })).toHaveAttribute(
       "href",
       "mailto:contact@tiangong.earth",

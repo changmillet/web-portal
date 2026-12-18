@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 import { expect, userEvent } from "storybook/test";
 
 import { TeamEnsemble } from "@/features/team/team-ensemble";
-import { teamMembers } from "@/features/team/team-data";
+import layout from "@/features/team/team-ensemble-layout.json";
 
 import { dictionaries, mobileGlobals, storyLocale } from "../fixtures";
 
@@ -30,7 +30,7 @@ const interactionPlay = async ({
 }: Parameters<NonNullable<Story["play"]>>[0]) => {
   const labels = dictionaries[storyLocale(globals)].Team;
   await expect(canvasElement.querySelectorAll(".team-ensemble-person")).toHaveLength(
-    teamMembers.length,
+    Object.keys(layout).length,
   );
   for (const [band, count] of [
     ["back", 8],
@@ -73,7 +73,7 @@ export const Selected: Story = {
   ),
   play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelectorAll(".team-ensemble-person")).toHaveLength(
-      teamMembers.length,
+      Object.keys(layout).length,
     );
     const jianchuan = canvas.getByRole("button", { name: "Open profile for Jianchuan Qi" });
     await expect(jianchuan).toHaveAttribute("aria-pressed", "true");

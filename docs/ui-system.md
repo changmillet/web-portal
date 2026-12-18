@@ -1,6 +1,6 @@
 ---
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 56f44a5576f8ec979739804ca7a209de95e1bab5
+lastReviewedAt: 2026-12-18
+lastReviewedCommit: 941a594414c76af36b05c1479af23564a803cacc
 title: Portal UI and component standards
 docType: contract
 scope: repo
@@ -8,7 +8,7 @@ status: active
 authoritative: true
 owner: tiangong-lca-portal
 language: zh-CN
-lastReviewedNote: "Portal #233: added src/i18n/client-messages.ts to restrict NextIntlClientProvider to the five production client namespaces (Common, Detail, Navigation, SavedDatasets, Search) with static verification, and deleted zero-reference brand-sculpture.tsx while retaining all four complete locale dictionaries, brand isolation, Storybook assets, and accessibility contracts."
+lastReviewedNote: "Portal #244 reviewed the directly supplied team profile, four localized institution labels and separate 23-person Storybook composition."
 whenToUse:
   - when changing shared UI, branding, localization, accessibility or Storybook scenarios
 whenToUpdate:
@@ -253,13 +253,13 @@ Header 与 Footer 的容器宽度、响应式边距及字体由 `src/components/
 
 ### Team 品牌页
 
-`src/features/team/` 拥有 Team 页面组合与从 Wix 公开页面核对的成员数据，优化后的头像保存在 `public/team/portraits/`，`NOTICE.txt` 记录来源页面、站点和媒体标识。生产页面与 `Brand/Team` Storybook 场景复用相同组件、四语字典与图片，不在场景中重建一套人物卡片。
+`src/features/team/` 维护 Team 页面、从 Wix 核对的原始名录和项目方直接提供的新增成员资料，优化后的头像保存在 `public/team/portraits/`，`NOTICE.txt` 记录 Wix 来源和直接提供的照片来源。生产页面与 `Brand/Team` Storybook 场景复用相同组件、四语字典与图片，不在场景中重建一套人物卡片。
 
-页面采用编辑式人物名录而非通用卡片墙，同时复用 `site-shell-container` 的 1440px 最大宽度、居中规则和响应式左右边距。开场只保留一个接近常规 Portal 页面的“认识天工团队”标题和简短介绍，不展示成员/机构计数、重复的团队标题或名录口号；人物内容紧接开场进入。创始人作为唯一重点条目，其余成员不显示序号或排名，保持 Wix 页面从上到下、同一行从左到右的视觉阅读顺序并使用统一网格。成员单元展示英文职位 Title、姓名、本地化机构及紧凑邮件图标；职位作为个人身份信息不随界面语言翻译，没有公开邮箱时不渲染空操作。头像采用轻度降低饱和度的静态基线，悬停和键盘焦点只增强品牌色与交互边界，不改变人物身份信息。手机改为单列并保留完整文本，亮暗主题不切换头像资产，减少动态效果时关闭缩放与颜色过渡。Storybook Team 页面场景包含生产共用的 Header 与 Footer，避免孤立组件预览掩盖页面边界问题。
+页面采用编辑式人物名录而非通用卡片墙，同时复用 `site-shell-container` 的 1440px 最大宽度、居中规则和响应式左右边距。开场只保留一个接近常规 Portal 页面的“认识天工团队”标题和简短介绍，不展示成员/机构计数、重复的团队标题或名录口号；人物内容紧接开场进入。创始人作为唯一重点条目，其余成员不显示序号或排名，使用统一网格，原有成员保留 Wix 页面的相对顺序。成员单元展示英文职位 Title、姓名、本地化机构及紧凑邮件图标；职位作为个人身份信息不随界面语言翻译，没有公开邮箱时不渲染空操作。头像采用轻度降低饱和度的静态基线，悬停和键盘焦点只增强品牌色与交互边界，不改变人物身份信息。手机改为单列并保留完整文本，亮暗主题不切换头像资产，减少动态效果时关闭缩放与颜色过渡。Storybook Team 页面场景包含生产共用的 Header 与 Footer，避免孤立组件预览掩盖页面边界问题。
 
 团队名录之后使用紧凑的社区入口，链接至独立的 `/:locale/community` 页面。Community 页与 Team 页共用字体、1440px 容器、Header、Footer 和亮暗主题，但独立承载长目录，顺序固定为领域专家、合作高校与机构、贡献者。领域专家保留 Wix 公开顺序、头像、机构、研究领域和公开邮件入口；合作高校与机构按工作表原始行序呈现名称与 Logo；贡献者采用更紧凑的三列目录，只展示姓名、机构和贡献主题。组标题不使用数量标记，每组先显示代表性首批内容，再通过同一套带 `aria-expanded` 的展开控件显示完整目录；展开后控件移至新增内容末尾、改为明确的收起动作。69 家机构均使用透明背景且统一可视边界的本地 Logo；Logo 墙不使用卡片底色和外框，让标志直接落在页面背景上，暗色模式统一提升亮度并降低饱和度。`Brand/Community` 独立页面场景负责验证共享 Shell、内容顺序、展开与收起行为、亮暗主题和手机布局；`Brand/Team` 验证核心成员和社区入口。
 
-`TeamEnsemble` 是由 `Brand/Team Ensemble` 场景独立审阅的分层人物群像设计资产。全部 23 位已核对成员按后景 8 人、中景 8 人和前景 7 人形成三段视觉景深；每段沿弧线逐人定位并错开头部高度，Ming Xu 是中心锚点，前景向两侧递减，肩部在不遮挡五官的前提下自然交叠。每个人物保留与脸部匹配的可聚焦热区，悬停或键盘聚焦只增强局部清晰度并显示姓名与英文 Title，不提升人物层级或显著改变尺寸。点击后通过底部紧凑资料条展示姓名、职位、机构与可用邮件入口，周围人物轻度退后，Escape 或关闭按钮收起。桌面与窄屏共享唯一的 16:9 构图，人物坐标、比例、层级与裁剪整体等比缩放；窄屏只调整资料卡布局，不单独排人。人物层使用原始 Wix 肖像生成的确定性前景蒙版，只将背景替换为 alpha 透明度；统一色调、景深对比和整组底部光雾将素材融入同一个场景。桌面前景人物延伸至共同裁切基线，由整组蒙版统一收口，不逐张提前淡出身体；后景与短胸像仅在躯干末端柔化原始照片的截断边缘。第二排优先使用 Si Zhang、Ayazhan、Jiayi 等半身素材，保留躯干至前景肩部后方；后排中央使用 Yi Cao 的完整躯干衔接中景。短胸像安排在有邻近肩部承接的位置，不依靠提前渐隐制造排间空白。不使用会重绘面部、服装或姿态的生成式替代素材。构图参考保存在 `docs/design-references/team-ensemble-composition-v2.png`，仅用于指导真实透明肖像的排布。
+`TeamEnsemble` 是由 `Brand/Team Ensemble` 场景独立审阅的分层人物群像设计资产。构图文件中的 23 位成员按后景 8 人、中景 8 人和前景 7 人形成三段视觉景深；每段沿弧线逐人定位并错开头部高度，Ming Xu 是中心锚点，前景向两侧递减，肩部在不遮挡五官的前提下自然交叠。每个人物保留与脸部匹配的可聚焦热区，悬停或键盘聚焦只增强局部清晰度并显示姓名与英文 Title，不提升人物层级或显著改变尺寸。点击后通过底部紧凑资料条展示姓名、职位、机构与可用邮件入口，周围人物轻度退后，Escape 或关闭按钮收起。桌面与窄屏共享唯一的 16:9 构图，人物坐标、比例、层级与裁剪整体等比缩放；窄屏只调整资料卡布局，不单独排人。人物层使用原始 Wix 肖像生成的确定性前景蒙版，只将背景替换为 alpha 透明度；统一色调、景深对比和整组底部光雾将素材融入同一个场景。桌面前景人物延伸至共同裁切基线，由整组蒙版统一收口，不逐张提前淡出身体；后景与短胸像仅在躯干末端柔化原始照片的截断边缘。第二排优先使用 Si Zhang、Ayazhan、Jiayi 等半身素材，保留躯干至前景肩部后方；后排中央使用 Yi Cao 的完整躯干衔接中景。短胸像安排在有邻近肩部承接的位置，不依靠提前渐隐制造排间空白。不使用会重绘面部、服装或姿态的生成式替代素材。构图参考保存在 `docs/design-references/team-ensemble-composition-v2.png`，仅用于指导真实透明肖像的排布。
 
 真实搜索与样板共用 `CatalogResultsToolbar`，查询/类型与筛选/排序在同一行；结果区域采用全宽列表，筛选统一由抽屉打开。结果行字号由共享 CSS 明确拥有，不再由样板专用变量改变。真实排序仅提供服务端支持的 relevance、modified_desc、name_asc，不冒充按参考年份排序；匹配依据放入辅助展开区域。
 

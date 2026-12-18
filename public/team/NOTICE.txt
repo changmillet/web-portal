@@ -4,11 +4,16 @@ Source page: https://www.tiangong.earth/team
 Source site: TianGong Wix site (site ID a073ed78-3967-419b-9323-cf8b0c7087d7)
 Retrieved: 2026-09-09
 
-These portraits and the corresponding public profile fields were copied from the
+The original 23 portraits and public profile fields were copied from the
 project-owned TianGong Wix site for use on the TianGong LCA Portal. The checked-in
-WebP files are 804 × 752 optimized copies. Member names, roles, institutions and
+Wix WebP files are 804 × 752 optimized copies. Member names, roles, institutions and
 published email addresses are recorded in src/features/team/team-data.ts and the
 localized Portal dictionaries.
+
+Saige Wang (saige-wang.webp) was added on 2026-12-18 from a directly supplied
+1280 × 1280 portrait and team profile. The image retains its full framing.
+The university lists her name and affiliation at
+https://seee.ustb.edu.cn/szdw/jsjs/3835bdac6d474c93abcff23f7cf81c08.htm
 
 The 23 PNG files in cutouts/ are deterministic foreground masks generated
 from the corresponding source portraits with rembg u2net_human_seg. The process

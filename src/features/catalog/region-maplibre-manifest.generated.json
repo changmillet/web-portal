@@ -3,7 +3,7 @@
   "generator": {
     "script": "scripts/maps/build-maplibre-maps.mjs",
     "mapshaper": "0.7.61",
-    "bundler": "vite@8.3.5",
+    "bundler": "vite@8.4.4",
     "boundaryAssignment": "public/maps/*.json (the emitted SVG layers)",
     "simplificationPercent": {
       "world": "20%",
@@ -22,9 +22,9 @@
     "name": "maplibre-gl",
     "version": "6.10.0",
     "worker": {
-      "url": "/maps/gl/maplibre-gl-worker.0eb60ceea04adc18.js",
-      "sha256": "0eb60ceea04adc1809bdbdfd3b21e1b97530f9e0221967b89b499aec7f0f384f",
-      "bytes": 647649
+      "url": "/maps/gl/maplibre-gl-worker.469729640241d4d5.js",
+      "sha256": "469729640241d4d532a870b9a899cd53418fa7191b70e38721f30f1d0fc1e3cd",
+      "bytes": 645352
     },
     "notice": {
       "url": "/maps/gl/maplibre-NOTICE.caeba915a2b099f3.txt",

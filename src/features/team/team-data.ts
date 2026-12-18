@@ -1,5 +1,5 @@
 /**
- * Members follow the Wix page's rendered reading order: top to bottom,
+ * The original Wix profiles retain their rendered reading order: top to bottom,
  * and left to right within each row. Wix stores the repeater column by column,
  * so its DOM order is intentionally not used here.
  */
@@ -45,6 +45,13 @@ export const teamMembers = [
     role: "aiScientist",
     institution: "tsinghua",
     email: "guo_jing@tsinghua.edu.cn",
+  },
+  {
+    slug: "saige-wang",
+    name: "Saige Wang",
+    role: "aiScientist",
+    institution: "ustb",
+    email: "saige@ustb.edu.cn",
   },
   {
     slug: "yuanyi-huang",
@@ -168,5 +175,3 @@ export const teamMembers = [
 ] as const;
 
 export const teamInstitutionCount = new Set(teamMembers.map((member) => member.institution)).size;
-
-export const teamEnsembleMembers = teamMembers;

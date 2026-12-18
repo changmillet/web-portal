@@ -22,9 +22,9 @@ checkPaths:
   - scripts/**
   - contracts/database-engine/portal/**
   - edgeone.json
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 56f44a5576f8ec979739804ca7a209de95e1bab5
-lastReviewedNote: "Portal #233: cleared processSubtype when explore=flow overrides search kind (#68), scoped NextIntlClientProvider to the five production client namespaces (#69), unified /internal/* and /r0-compat/hmac POST request guards (same-origin/Sec-Fetch-Site, JSON Content-Type, streaming byte cap), forwarded request.signal in /internal/lcia, deduplicated search/hybrid item mappers (#72), expanded SSR and probe negative tests (#70), and removed unused next-themes plus zero-reference dead files while preserving Storybook/CI-required assets (#71)."
+lastReviewedAt: 2026-12-18
+lastReviewedCommit: f5ed504a3920afc9fe092ed4b35150e11037740d
+lastReviewedNote: "Portal #244 reviewed the directly supplied team profile, four localized institution labels and separate 23-person Storybook composition. Release review also covered the unchanged same-origin MapLibre contract and the new worker digest."
 related:
   - docs/ui-system.md
   - docs/development.md
@@ -486,13 +486,13 @@ Portal 不实现匿名反馈写入接口。
 
 ### 7.7 团队
 
-团队页是 Tiangong LCA 品牌入口的一部分，使用项目拥有的 Wix 公开 Team 页面作为已核对来源。Portal 在仓库中保留经优化的成员头像、来源记录、姓名、职务、机构和已公开联系地址，页面构建和访问不依赖 Wix 运行时。迁移不得补造履历、合作关系或未公开身份；后续人员变化需要重新核对 Wix 来源并更新来源记录。
+团队页是 Tiangong LCA 品牌入口的一部分，使用项目拥有的 Wix 公开 Team 页面作为已核对来源。Portal 在仓库中保留经优化的成员头像、来源记录、姓名、职务、机构和已公开联系地址，页面构建和访问不依赖 Wix 运行时。迁移不得补造履历、合作关系或未公开身份；对于项目方直接提供的新成员，按指定位置插入，核对姓名和机构，并在头像来源记录中区分直接提供的资料与 Wix 迁移资料。
 
-页面以单一“认识天工团队”标题、简短介绍、团队名录和统一联系方式组织，不沿用首页的编号分屏，不展示成员/机构计数或在名录前重复品牌口号。创始人条目拥有明确视觉层级，其余成员不显示序号或排名，但严格按 Wix 页面从上到下、同一行从左到右的视觉阅读顺序排列；头像、职务、姓名、机构和紧凑邮件操作组成一致的成员单元。亮暗主题使用同一真实头像和语义色，悬停只改变轻微景深与品牌色层次，减少动态效果时禁用过渡。成员姓名、英文职位 Title 与邮件保持统一来源值；四语字典只翻译机构和页面文案，避免职务翻译改变身份含义。生产路由与 Storybook 页面场景均使用共享 Header、Footer 和页面容器边界。
+页面以单一“认识天工团队”标题、简短介绍、团队名录和统一联系方式组织，不沿用首页的编号分屏，不展示成员/机构计数或在名录前重复品牌口号。创始人条目拥有明确视觉层级，其余成员不显示序号或排名，原有成员保留 Wix 页面从上到下、同一行从左到右的相对顺序；头像、职务、姓名、机构和紧凑邮件操作组成一致的成员单元。亮暗主题使用同一真实头像和语义色，悬停只改变轻微景深与品牌色层次，减少动态效果时禁用过渡。成员姓名、英文职位 Title 与邮件保持统一来源值；四语字典只翻译机构和页面文案，避免职务翻译改变身份含义。生产路由与 Storybook 页面场景均使用共享 Header、Footer 和页面容器边界。
 
 TianGong Data Community 使用独立的 `/:locale/community` 品牌目录页，避免领域专家、机构和贡献者的长目录压过核心团队。Team 页在成员名录后提供轻量入口，两页继续共用 Header、Footer、内容容器和视觉语言。Community 页按领域专家、合作高校与机构、贡献者排列，使专业判断与组织协作先建立可信度，再呈现更大规模的个人贡献目录；组标题不突出总数。
 
-分层人物群像保留为 Storybook 独立设计资产；Team 页面使用完整成员名录。组件使用全部 23 位已核对成员，以后景 8 人、中景 8 人和前景 7 人组成三段视觉景深；同一景深内沿弧形轮廓错开头部高度，中心人物与前景承担视觉主次，肩部在不遮挡面部的前提下自然交叠。桌面和移动端共享构图参数，整体等比缩放。hover/focus 只增强局部清晰度并浮现姓名与英文 Title，不改变已设计的景深；点击后在海报底部展示紧凑人物资料条，并以局部高亮聚焦选中人物。人物使用原始肖像的确定性前景蒙版，保留原图人物像素并以 alpha 去除背景；生成式工具不得重绘人物面部、服装、姿态或身体来冒充原始肖像。`docs/design-references/team-ensemble-composition-v2.png` 是构图参考而不是运行时人物资源。
+分层人物群像保留为 Storybook 独立设计资产；Team 页面使用完整成员名录。群像沿用原有 23 位成员的构图，以后景 8 人、中景 8 人和前景 7 人组成三段视觉景深；同一景深内沿弧形轮廓错开头部高度，中心人物与前景承担视觉主次，肩部在不遮挡面部的前提下自然交叠。桌面和移动端共享构图参数，整体等比缩放。hover/focus 只增强局部清晰度并浮现姓名与英文 Title，不改变已设计的景深；点击后在海报底部展示紧凑人物资料条，并以局部高亮聚焦选中人物。人物使用原始肖像的确定性前景蒙版，保留原图人物像素并以 alpha 去除背景；生成式工具不得重绘人物面部、服装、姿态或身体来冒充原始肖像。`docs/design-references/team-ensemble-composition-v2.png` 是构图参考而不是运行时人物资源。
 
 领域专家与贡献者以 Wix `contributors` 页面公开数据为准，保持其排序和中英文领域信息；合作高校与机构以项目提供的工作表和附件 Logo 为准，保持工作表顺序。每组初始只展示首批条目，完整名单由可展开与收起的目录控件提供。表格中的电话、私人邮箱、内部行号、院校分类和备注不得进入 Portal；贡献者目录也不复制 Wix 公开邮箱，只有领域专家保留明确的公开联系入口。生产访问不依赖 Wix 或本地附件；附件缺失的机构 Logo 从机构官网或可追溯的品牌资源补齐，全部移除文件内背景并统一可视边界。机构 Logo 以无底色、无外框的标志墙呈现，避免透明图片再次被卡片容器包成方形色块。
 

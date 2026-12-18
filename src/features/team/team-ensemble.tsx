@@ -6,12 +6,17 @@ import { type CSSProperties, useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { teamEnsembleMembers } from "./team-data";
+import { teamMembers } from "./team-data";
 import "./team-ensemble.css";
 import defaultLayout from "./team-ensemble-layout.json";
 
 type TeamLabels = (typeof import("@/i18n/messages/en.json"))["Team"];
-type EnsembleMember = (typeof teamEnsembleMembers)[number];
+type EnsembleMember = Extract<(typeof teamMembers)[number], { slug: keyof typeof defaultLayout }>;
+
+// The Storybook composition needs a positioned cutout for each participant.
+export const teamEnsembleMembers = teamMembers.filter((member): member is EnsembleMember =>
+  Object.hasOwn(defaultLayout, member.slug),
+);
 
 export type EnsemblePosition = {
   x: number;

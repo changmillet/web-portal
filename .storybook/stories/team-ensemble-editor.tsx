@@ -1,8 +1,11 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- The labelled composition canvas is an application with arrow-key editing and equivalent numeric controls. */
 import { useRef, useState } from "react";
-import { TeamEnsemble, type EnsemblePosition } from "@/features/team/team-ensemble";
+import {
+  TeamEnsemble,
+  teamEnsembleMembers,
+  type EnsemblePosition,
+} from "@/features/team/team-ensemble";
 import initialLayout from "@/features/team/team-ensemble-layout.json";
-import { teamEnsembleMembers } from "@/features/team/team-data";
 import { dictionaries } from "../fixtures";
 import "./team-ensemble-editor.css";
 

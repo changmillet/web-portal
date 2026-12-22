@@ -31,6 +31,10 @@ overrides:
   vite-plugin-storybook-nextjs>@next/env: 16.4.6
   # Security overrides for transitive high advisories (tar >= 8.0.2, ws >= 8.23.0).
   "skills>tar": ">=8.0.2"
+  # GHSA-wp8c-jm64-5g84: patch jsdom's parse5 8.x parser without changing jsdom major.
+  "jsdom>parse5": "8.1.1"
+  # GHSA-rfgr-cjwv-66j6: patch Babel's semver 6.x range to 6.3.2 without changing major API.
+  "semver@^6": "6.3.2"
   "ws@^8": ">=8.23.0"
 pnpmfile: scripts/pnpm-hooks.cjs
 minimumReleaseAgeExclude:

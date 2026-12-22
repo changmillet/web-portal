@@ -1,6 +1,6 @@
 ---
-lastReviewedAt: 2026-12-18
-lastReviewedCommit: f5ed504a3920afc9fe092ed4b35150e11037740d
+lastReviewedAt: 2026-12-22
+lastReviewedCommit: 24cf384438a76bc4549d30d0bb630fc6bf974286
 title: Portal development workflow
 docType: guide
 scope: repo
@@ -8,7 +8,7 @@ status: active
 authoritative: true
 owner: tiangong-lca-portal
 language: en
-lastReviewedNote: "Portal #244 reviewed the directly supplied team profile, four localized institution labels and separate 23-person Storybook composition. Release review also covered Vite 8.4.4 and the offline MapLibre build checks."
+lastReviewedNote: "Portal #250 reviewed scoped jsdom>parse5 8.1.1 override and transitive lockfile security updates (probe-image-size 7.5.0, semver 6.3.2/7.8.6); toolchain, validation gates, and development workflow remain unchanged."
 whenToUse:
   - when setting up Portal, choosing local checks, or using Storybook MCP and project skills
   - when changing repository tooling or documentation governance

@@ -47,6 +47,22 @@ describe("reviewed Actions inputs", () => {
     expect(workflow).not.toContain("test:storybook -- --shard");
   });
 
+  it("uses the baked browser and binds cache reads to the producer receipt", () => {
+    const workflow = read(".github/workflows/ci.yml");
+    expect(
+      workflow.split("if: runner.environment != 'self-hosted'\n        id: playwright-"),
+    ).toHaveLength(5);
+    expect(workflow.split('chromium.launch({ channel: "chromium" })')).toHaveLength(5);
+    expect(workflow).not.toContain("pnpm exec playwright install chromium");
+    expect(workflow).toContain("local-receipt: ${{ steps.publish.outputs.receipt }}");
+    expect(workflow).toContain("if: steps.publish.outputs.receipt == ''\n        id: upload");
+    expect(workflow.split("if: needs.browser-build.outputs.local-receipt != ''")).toHaveLength(3);
+    expect(workflow.split("if: needs.browser-build.outputs.local-receipt == ''")).toHaveLength(3);
+    expect(
+      workflow.split("BUILD_RECEIPT: ${{ needs.browser-build.outputs.local-receipt }}"),
+    ).toHaveLength(3);
+  });
+
   it.each([
     [".github/workflows/ci.yml", 6],
     [".github/workflows/webgl.yml", 1],

@@ -20,6 +20,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       mode: ${{ steps.classify.outputs.mode }}
+      # Only this exact main workflow can use the restricted ephemeral runner group.
+      main_runner: >-
+        ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'tiangong-lca/web-portal' && github.workflow_ref == 'tiangong-lca/web-portal/.github/workflows/ci.yml@refs/heads/main' && vars.CI_ISOLATED_MAIN == 'true' && 'tg-portal-main' || 'ubuntu-latest' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -63,7 +66,7 @@ jobs:
 
   static:
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.main_runner || 'ubuntu-latest' }}
     timeout-minutes: 20
     env:
       PORTAL_DATA_BRANDS: tiangong_lca
@@ -71,7 +74,9 @@ jobs:
       PORTAL_INDEX_FEED_SECRET: portal_feed_secret_sentinel_v1
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -105,7 +110,7 @@ jobs:
     outputs:
       build-id: ${{ steps.upload.outputs.artifact-id }}
     if: needs.plan.outputs.mode != 'docs-only'
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.main_runner || 'ubuntu-latest' }}
     timeout-minutes: 15
     env:
       PORTAL_DATA_BRANDS: tiangong_lca
@@ -114,7 +119,9 @@ jobs:
       BAIDU_SITE_VERIFICATION: ci-public-baidu-marker
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -145,7 +152,7 @@ jobs:
   browser-core:
     needs: [plan, browser-build]
     if: needs.plan.outputs.mode != 'docs-only'
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.main_runner || 'ubuntu-latest' }}
     timeout-minutes: 20
     env:
       PORTAL_DATA_BRANDS: tiangong_lca
@@ -153,7 +160,9 @@ jobs:
       PORTAL_INDEX_FEED_SECRET: portal_feed_secret_sentinel_v1
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -177,7 +186,10 @@ jobs:
 
       - name: Install Chromium
         run: |
-          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # The disposable image already contains Chromium's system libraries.
+            pnpm exec playwright install chromium
+          elif [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
             pnpm exec playwright install-deps chromium
           else
             pnpm exec playwright install --with-deps chromium
@@ -214,7 +226,7 @@ jobs:
     name: browser-secondary (shard ${{ matrix.shard }}/4)
     needs: [plan, browser-build]
     if: needs.plan.outputs.mode != 'docs-only'
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.main_runner || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -226,7 +238,9 @@ jobs:
       PORTAL_INDEX_FEED_SECRET: portal_feed_secret_sentinel_v1
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -250,7 +264,10 @@ jobs:
 
       - name: Install Chromium
         run: |
-          if [ "${{ steps.playwright-secondary-cache.outputs.cache-hit }}" = "true" ]; then
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # The disposable image already contains Chromium's system libraries.
+            pnpm exec playwright install chromium
+          elif [ "${{ steps.playwright-secondary-cache.outputs.cache-hit }}" = "true" ]; then
             pnpm exec playwright install-deps chromium
           else
             pnpm exec playwright install --with-deps chromium
@@ -294,7 +311,7 @@ jobs:
   atlas-parity:
     needs: plan
     if: needs.plan.outputs.mode != 'docs-only'
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.main_runner || 'ubuntu-latest' }}
     timeout-minutes: 15
     env:
       PORTAL_DATA_BRANDS: tiangong_lca
@@ -302,7 +319,9 @@ jobs:
       PORTAL_INDEX_FEED_SECRET: portal_feed_secret_sentinel_v1
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -326,7 +345,10 @@ jobs:
 
       - name: Install Chromium
         run: |
-          if [ "${{ steps.playwright-atlas-cache.outputs.cache-hit }}" = "true" ]; then
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # The disposable image already contains Chromium's system libraries.
+            pnpm exec playwright install chromium
+          elif [ "${{ steps.playwright-atlas-cache.outputs.cache-hit }}" = "true" ]; then
             pnpm exec playwright install-deps chromium
           else
             pnpm exec playwright install --with-deps chromium
@@ -341,7 +363,7 @@ jobs:
     name: components (shard ${{ matrix.shard }})
     needs: plan
     if: needs.plan.outputs.mode != 'docs-only'
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.main_runner || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -353,7 +375,9 @@ jobs:
       PORTAL_INDEX_FEED_SECRET: portal_feed_secret_sentinel_v1
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -381,14 +405,17 @@ jobs:
 
       - name: Install Chromium
         run: |
-          if [ "${{ steps.playwright-components-cache.outputs.cache-hit }}" = "true" ]; then
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # The disposable image already contains Chromium's system libraries.
+            pnpm exec playwright install chromium
+          elif [ "${{ steps.playwright-components-cache.outputs.cache-hit }}" = "true" ]; then
             pnpm exec playwright install-deps chromium
           else
             pnpm exec playwright install --with-deps chromium
           fi
 
       - name: Run component interaction and accessibility gates
-        run: pnpm test:storybook -- --shard=${{ matrix.shard }}
+        run: pnpm test:storybook --shard=${{ matrix.shard }}
 
   components:
     if: ${{ always() }}

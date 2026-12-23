@@ -27,6 +27,26 @@ const setupNode = "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce #
 const artifact = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2";
 
 describe("reviewed Actions inputs", () => {
+  it("only routes opted-in main pushes to the isolated pool and shards Storybook once", () => {
+    const workflow = read(".github/workflows/ci.yml");
+    const policy = workflow.split("main_runner: >-")[1]?.split("    steps:")[0];
+    expect(policy?.trim().replace(/\s+/g, " ")).toBe(
+      "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'tiangong-lca/web-portal' && github.workflow_ref == 'tiangong-lca/web-portal/.github/workflows/ci.yml@refs/heads/main' && vars.CI_ISOLATED_MAIN == 'true' && 'tg-portal-main' || 'ubuntu-latest' }}",
+    );
+    const jobs = [...workflow.matchAll(/^  ([\w-]+):\n((?:    .*\n|\n)*)/gm)];
+    const routed = jobs.filter(([, , body]) => body?.includes("needs.plan.outputs.main_runner"));
+    expect(routed.map(([, job]) => job)).toEqual([
+      "static",
+      "browser-build",
+      "browser-core",
+      "browser-secondary",
+      "atlas-parity",
+      "components-shard",
+    ]);
+    expect(workflow).toContain("run: pnpm test:storybook --shard=${{ matrix.shard }}");
+    expect(workflow).not.toContain("test:storybook -- --shard");
+  });
+
   it.each([
     [".github/workflows/ci.yml", 6],
     [".github/workflows/webgl.yml", 1],

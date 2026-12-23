@@ -299,6 +299,10 @@ For routing changes, also run `list-rules`, `doctor`, `coverage` and `route` wit
 
 ## CI validation boundaries
 
+The six build and test job definitions can use the `tg-portal-main` pool for pushes to `main` in this repository. Provision a dedicated ephemeral group restricted to `tiangong-lca/web-portal/.github/workflows/ci.yml@refs/heads/main` before setting the repository variable `CI_ISOLATED_MAIN=true`. The image needs Chromium system libraries, writable Node tooling and a separate workspace per job. Restrict egress and keep production credentials and host mounts out of the pool. Pull requests, manual runs, planning and aggregate gates stay hosted. To roll back, unset the variable and start a fresh run including the plan. Jobs already queued for the pool do not move automatically.
+
+The component command passes `--shard=N/4` directly through pnpm. An extra `--` causes all four jobs to run the same files.
+
 The static, production browser and Storybook jobs run independently; the required `validate` job succeeds only when all three succeed. New commits cancel superseded runs. Production Playwright uses two workers and one retry in CI. Storybook owns the full component theme, locale and viewport matrix; production UI smoke covers one desktop light and one mobile dark layout while retaining routing, SSR/no-JavaScript, BFF, private sharing, CSP, numeric identity and performance checks. Browser failures must be fixed, not bypassed by reducing assertions or removing security gates.
 
 The static CI gate sets `SITE_URL=http://localhost:3000` explicitly for its production-mode fixture build. The browser lane uses the existing runner origin and a nonproduction Baidu marker, so neither lane needs deployment secrets or repository variables to prove its metadata contract.
